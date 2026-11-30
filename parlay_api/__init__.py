@@ -98,6 +98,11 @@ class Quota:
     requests_last: int | None
 
 
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 class ParlayAPI:
     """Synchronous ParlayAPI client.
 
@@ -143,30 +148,40 @@ class ParlayAPI:
     # ------------------------------------------------------------------
 
     def _build_url(self, path: str, params: dict[str, Any] | None = None) -> str:
-        params = dict(params or {})
-        params["apiKey"] = self.api_key
+        params = params or {}
         # Drop None values so we don't send "regions=None"
         clean = {k: v for k, v in params.items() if v is not None}
         # Coerce list-valued params to comma-separated, matching TOA semantics
         for k, v in list(clean.items()):
-            if isinstance(v, (list, tuple, set)):
+            if isinstance(v, Iterable) and not isinstance(v, (str, bytes, dict)):
                 clean[k] = ",".join(str(x) for x in v)
             elif isinstance(v, bool):
                 clean[k] = "true" if v else "false"
         qs = urllib.parse.urlencode(clean, doseq=False)
-        return f"{self.base_url}{path}?{qs}"
+        return f"{self.base_url}{path}" + (f"?{qs}" if qs else "")
 
     def _request(self, path: str, params: dict[str, Any] | None = None,
-                 method: str = "GET", json_body: Any | None = None) -> Any:
+                 method: str = "GET", json_body: Any | None = None,
+                 *, single_https_request: bool = False) -> Any:
+        # Keep the legacy auth contract of existing methods on custom gateways.
+        header_auth = single_https_request or self.base_url == DEFAULT_BASE_URL
+        if not header_auth:
+            params = {**(params or {}), "apiKey": self.api_key}
         url = self._build_url(path, params)
+        if single_https_request and urllib.parse.urlsplit(url).scheme != "https":
+            raise ValueError("Odds coverage requires an HTTPS base URL")
         headers = {"User-Agent": self.user_agent, "Accept": "application/json"}
         data = None
         if json_body is not None:
             data = json.dumps(json_body).encode("utf-8")
             headers["Content-Type"] = "application/json"
         req = urllib.request.Request(url, data=data, headers=headers, method=method)
+        if header_auth and self.api_key:
+            req.add_unredirected_header("X-API-Key", self.api_key)
+        open_request = (urllib.request.build_opener(_NoRedirect()).open
+                        if single_https_request else urllib.request.urlopen)
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with open_request(req, timeout=self.timeout) as resp:
                 self._last_quota = Quota(
                     requests_used=_h_int(resp, "x-requests-used"),
                     requests_remaining=_h_int(resp, "x-requests-remaining"),
@@ -257,6 +272,37 @@ class ParlayAPI:
         if commence_time_to:
             params["commenceTimeTo"] = commence_time_to
         return self._request(f"/v4/sports/{sport_key}/odds", params)
+
+    def odds_coverage(
+        self,
+        sport_key: str,
+        *,
+        regions: str | Iterable[str] = "us",
+        markets: str | Iterable[str] = "h2h",
+        bookmakers: str | Iterable[str] | None = None,
+        event_ids: str | Iterable[str] | None = None,
+        date: str | None = None,
+        commence_time_from: str | None = None,
+        commence_time_to: str | None = None,
+        live: bool = False,
+        include_live: bool = False,
+        fresh_within_seconds: int = 900,
+    ) -> dict:
+        """Check game-line coverage in one authenticated, zero-credit request.
+
+        Lists or comma-separated strings select markets, books, regions and events.
+        The default window is pregame. Each source row reports the number of games
+        and markets served within the chosen window and book freshness threshold.
+        """
+        if not self.api_key:
+            raise InvalidAPIKeyError("Odds coverage requires an API key")
+        path = "/v1/sports/{}/odds/coverage".format(urllib.parse.quote(sport_key, safe=""))
+        return self._request(path, {
+            "regions": regions, "markets": markets, "bookmakers": bookmakers,
+            "eventIds": event_ids, "date": date, "commenceTimeFrom": commence_time_from,
+            "commenceTimeTo": commence_time_to, "live": live, "include_live": include_live,
+            "fresh_within_seconds": fresh_within_seconds,
+        }, single_https_request=True)
 
     def events(
         self,

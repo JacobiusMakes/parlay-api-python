@@ -91,6 +91,39 @@ else:
 For existing integrations, `ParlayAPI()` also accepts the legacy `PARLAYAPI_KEY`
 environment variable. The command-line starter uses `PARLAY_API_KEY` only.
 
+### Check game-line coverage before spending credits
+
+In the repository version of the Python client, `odds_coverage` makes one
+authenticated, zero-credit request. For example, to check recent EPL moneylines
+for bet365 and Caesars:
+
+```python
+import os
+from parlay_api import ParlayAPI
+
+client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
+filters = {"bookmakers": ["bet365", "caesars"], "markets": "h2h"}
+report = client.odds_coverage("soccer_epl", **filters, fresh_within_seconds=900)
+rows = {row["source"]: row for row in report["sources"]}
+for book in filters["bookmakers"]:
+    row = rows.get(book)
+    if row and row["markets_with_h2h"] > 0:
+        print(book, row["games_covered"], "games, latest age in seconds:", row["latest_age_seconds"])
+    else:
+        print(book, "no moneyline counted for this request")
+```
+
+Use each requested book's `markets_with_h2h` and `games_covered` to decide
+whether to make a separate, metered `client.odds("soccer_epl", **filters)` call
+for actual prices. Either book may be absent. A book with `games_covered == 0`
+can still have games outside the requested window. The default is pregame.
+Use `live=True` for the in-play board or `include_live=True` for both.
+
+The freshness cutoff accepts 60 to 86,400 seconds and applies to each book's
+`last_update`. The most recent age can include a verification of an unchanged
+price. `total_games_covered` counts distinct events on the board before the
+per-book freshness cutoff. The response includes the server's `as_of` time.
+
 The client includes sports, odds, events, scores, historical odds, player props,
 futures, usage and other endpoint methods. Check [current API documentation](https://parlay-api.com/docs)
 for parameters, plan requirements and coverage. If migrating from another API,
