@@ -156,6 +156,26 @@ headers. Header fields may be `None` when the service does not provide them.
 Optional WebSocket examples require `python -m pip install 'parlay-api[ws]'`.
 WebSocket access is Business tier and up; see the current docs before connecting.
 
+### Request delayed Pinnacle game lines
+
+To request delayed pregame NBA moneylines, pass `pinnacle_delayed` as the
+**only** bookmaker. This is an authenticated REST odds request and normal odds
+credit charges apply.
+
+```python
+import os
+from parlay_api import ParlayAPI
+
+client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
+events = client.odds("basketball_nba", markets="h2h", bookmakers="pinnacle_delayed")
+print("Events returned:", len(events))
+```
+
+Prices are usually 1 to 16 minutes old. The service excludes prices older than
+25 minutes, so the board can be empty. This delayed feed covers pregame REST
+game lines only. The standard live Pinnacle feed is unavailable.
+[Current Pinnacle coverage disclosure](https://parlay-api.com/v1/pinnacle-coverage)
+
 ## Existing examples
 
 [Load a historical closing-lines CSV into SQLite](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/historical-export). Start with three fictional rows, run the missing-price query, then import a saved export into a new private database. No API request is needed for the workshop.

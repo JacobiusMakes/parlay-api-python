@@ -28,7 +28,7 @@ Quickstart
     props = client.props(
         "baseball_mlb",
         markets=["player_strikeouts", "player_total_bases"],
-        bookmakers=["draftkings", "pinnacle", "fanduel"],
+        bookmakers=["draftkings", "fanduel"],
     )
 
     # Devig helpers
