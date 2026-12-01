@@ -4,6 +4,7 @@ on:
     paths:
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
+      - 'examples/support-report/**'
       - 'examples/test_odds_workspace.py'
       - 'parlay_api/**'
       - 'tests/**'
@@ -14,6 +15,7 @@ on:
     paths:
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
+      - 'examples/support-report/**'
       - 'parlay_api/**'
       - 'pyproject.toml'
 permissions:
@@ -36,3 +38,5 @@ jobs:
         run: |
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
           python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py" "$GITHUB_WORKSPACE/tests/test_migration_example.py"
+      - name: Exercise the offline support report
+        run: python -B -m unittest discover -s examples/support-report -p test_support_repro.py

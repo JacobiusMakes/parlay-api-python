@@ -1,0 +1,27 @@
+{
+  "http_status": 400,
+  "response_headers": {
+    "X-Request-ID": "0123456789abcdef",
+    "Date": "Mon, 28 Sep 2026 12:00:00 GMT",
+    "x-requests-last": "0",
+    "x-requests-remaining": "1000"
+  },
+  "diagnostics": {
+    "schema": 1,
+    "status": 400,
+    "route": "/v1/sports/{sport_key}/odds",
+    "method": "GET",
+    "error_code": "QUERY_PARAMETER_TYPO",
+    "suggested_parameters": [
+      "markets"
+    ],
+    "unknown_query_count": 1,
+    "query_truncated": false
+  },
+  "observation": {
+    "sport": "basketball_nba",
+    "region": "us",
+    "market": "h2h",
+    "received_at": "2026-09-28T08:00:02-04:00"
+  }
+}

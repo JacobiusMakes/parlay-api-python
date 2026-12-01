@@ -12,3 +12,5 @@ ParlayAPI is founder-run. Questions and bug reports land directly with the perso
 ## What helps
 
 For bugs, a minimal snippet that reproduces the problem plus your `parlayapi` package version and Python version gets you the fastest turnaround.
+
+For an account-specific request, [prepare a local support report](examples/support-report/) and paste the reviewed details into the [private support form](https://parlay-api.com/support) or reply in your existing Support thread. Keep keys, raw headers and private response bodies out of public issues.
