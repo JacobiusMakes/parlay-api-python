@@ -5,10 +5,12 @@ no runtime dependencies and includes a one-request odds-to-CSV starter.
 
 ## Get your first CSV without a key
 
-Install the SDK, then choose a sport for a single public request. For example:
+Install the 0.3.5 wheel from this repository’s GitHub Releases, then make one
+public NBA request. This version includes the sample finder and handles structured
+API access errors.
 
 ```bash
-python -m pip install --upgrade parlay-api
+python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.5/parlay_api-0.3.5-py3-none-any.whl
 python -m parlay_api --sport basketball_nba > odds.csv
 ```
 
@@ -16,8 +18,12 @@ Open `odds.csv` and look for an event, bookmaker, outcome and price. A header
 alone means there were no usable rows in this response. You can also
 [inspect the NBA demo in your browser](https://parlay-api.com/v1/try/basketball_nba/odds).
 
-The [0.3.4 release](https://github.com/JacobiusMakes/parlay-api-python/releases/tag/v0.3.4)
-adds a command for developers who want a sample from any available board:
+For a DataFrame, [watch the five-minute Python walkthrough](https://www.youtube.com/watch?v=y-OUqORA8wo)
+or [open the notebook and transcript](https://jacobiusmakes.github.io/parlayapi-notebooks/first-request/).
+The lesson starts with two fictional outcomes and shows how to keep each
+returned price with its event, bookmaker and observation time when available.
+
+To try the available boards in sequence, use the sample finder:
 
 ```bash
 python -m parlay_api --find-example > odds.csv
