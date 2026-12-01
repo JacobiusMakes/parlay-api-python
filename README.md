@@ -43,6 +43,13 @@ and invalid outcomes are excluded with diagnostics on stderr. Missing timestamps
 stay empty; timestamps are not freshness guarantees. The starter makes no
 rankings or profit claims, and has no automatic retries, polling or key storage.
 
+### Serve a private FastAPI snapshot
+
+[Run the FastAPI coverage starter](examples/fastapi-coverage/) to read game and
+source counts from a local endpoint. Start with fictional NBA data, then use
+your server-side key for a single coverage snapshot. Refreshing the local
+endpoint reuses that snapshot.
+
 ## Plan a request schedule before polling
 
 Use the free [API workload planner](https://parlay-api.com/tools/api-workload?utm_source=github&utm_medium=sdk_readme&utm_campaign=parlay-api-python)

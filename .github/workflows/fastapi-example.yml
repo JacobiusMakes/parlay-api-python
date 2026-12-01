@@ -1,0 +1,28 @@
+name: FastAPI coverage example
+on:
+  pull_request:
+    paths:
+      - 'examples/fastapi-coverage/**'
+      - 'parlay_api/**'
+      - '.github/workflows/fastapi-example.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'examples/fastapi-coverage/**'
+      - 'parlay_api/**'
+      - '.github/workflows/fastapi-example.yml'
+permissions:
+  contents: read
+jobs:
+  coverage-example:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install . -r examples/fastapi-coverage/requirements.txt pytest httpx2
+      - run: python -m pytest -q examples/fastapi-coverage/test_app.py
