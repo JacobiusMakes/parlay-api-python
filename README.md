@@ -113,7 +113,10 @@ The library remains available for application code. Pass your key explicitly:
 import os
 from parlay_api import ParlayAPI
 
-client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
+key = os.environ.get("PARLAY_API_KEY", "").strip()
+if not key:
+    raise SystemExit("Set PARLAY_API_KEY to the key for this account.")
+client = ParlayAPI(api_key=key)
 events = client.odds("baseball_mlb", regions="us", markets="h2h")
 if not events:
     print("No events returned for this request.")
@@ -135,7 +138,10 @@ for bet365 and Caesars:
 import os
 from parlay_api import ParlayAPI
 
-client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
+key = os.environ.get("PARLAY_API_KEY", "").strip()
+if not key:
+    raise SystemExit("Set PARLAY_API_KEY to the key for this account.")
+client = ParlayAPI(api_key=key)
 filters = {"bookmakers": ["bet365", "caesars"], "markets": "h2h"}
 report = client.odds_coverage("soccer_epl", **filters, fresh_within_seconds=900)
 rows = {row["source"]: row for row in report["sources"]}
@@ -192,7 +198,7 @@ headers. Header fields may be `None` when the service does not provide them.
 Practice a disconnect, duplicate update and reconnect using the [offline WebSocket replay](examples/websocket-replay).
 It runs with Python alone and includes a fictional price trace.
 
-The optional live WebSocket example requires `python -m pip install 'parlay-api[ws]'`.
+With the wheel above installed, add the WebSocket dependency with `python -m pip install "websockets>=11.0"`.
 WebSocket access is Business tier and up; see the current docs before connecting.
 
 ### Request delayed Pinnacle game lines
@@ -205,7 +211,10 @@ credit charges apply.
 import os
 from parlay_api import ParlayAPI
 
-client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
+key = os.environ.get("PARLAY_API_KEY", "").strip()
+if not key:
+    raise SystemExit("Set PARLAY_API_KEY to the key for this account.")
+client = ParlayAPI(api_key=key)
 events = client.odds("basketball_nba", markets="h2h", bookmakers="pinnacle_delayed")
 print("Events returned:", len(events))
 ```

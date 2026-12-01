@@ -1,0 +1,15 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "ParlayAPI Python SDK",
+  "description": "Python client and CSV starter for ParlayAPI sports data. Run one public odds sample, compare saved moneyline responses, or make an authenticated request with your own account.",
+  "excludeFolders": [
+    ".github",
+    "tests"
+  ],
+  "rules": [
+    "Use the GitHub wheel linked in the current README for its examples. Check the version installed from PyPI separately.",
+    "For a first keyless CSV, pass --sport basketball_nba. A successful header-only CSV contains zero usable observations for that request.",
+    "Before calling an account method with an explicit credential, check that PARLAY_API_KEY contains a nonblank value. Keep the credential in the local environment.",
+    "For migrations, compare actual event IDs, requested markets and filters, returned fields, timestamps and request costs. The repository includes an offline comparison."
+  ]
+}
