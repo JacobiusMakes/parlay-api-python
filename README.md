@@ -3,21 +3,33 @@
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
-## First response, no key
+## Get your first CSV without a key
+
+Install the SDK, then choose a sport for a single public request. For example:
 
 ```bash
 python -m pip install --upgrade parlay-api
-python -m parlay_api
+python -m parlay_api --sport basketball_nba > odds.csv
 ```
 
-The second command requests the public MLB demo once and prints CSV to your
-terminal. It ignores any API key in your environment. Save the response or
-choose another supported sport:
+Open `odds.csv` and look for an event, bookmaker, outcome and price. A header
+alone means there were no usable rows in this response. You can also
+[inspect the NBA demo in your browser](https://parlay-api.com/v1/try/basketball_nba/odds).
+
+The [0.3.4 release](https://github.com/JacobiusMakes/parlay-api-python/releases/tag/v0.3.4)
+adds a command for developers who want a sample from any available board:
 
 ```bash
-python -m parlay_api --sport americanfootball_nfl > odds.csv
-python -m parlay_api --help
+python -m parlay_api --find-example > odds.csv
 ```
+
+It checks NBA, MLB and NHL in order and moves on only when the previous
+board returned zero events. It stops on a nonempty board or an error, including
+a rate limit. Diagnostics go to stderr and the CSV goes to stdout. With no
+arguments the CLI still makes one MLB request. Both demo modes ignore any API
+key in the environment.
+
+When your example has the fields you need, [create an account for your own API key](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=quickstart&utm_campaign=first_csv). Check account access and cost for the sport and market you plan to request.
 
 The demo returns at most the first five US moneyline events, with a shared limit
 of 60 requests per hour per IP. Supported demo sports are `baseball_mlb`,

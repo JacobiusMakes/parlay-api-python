@@ -219,6 +219,41 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(exported[1]["outcome_name"], "'\t@SUM(A1)")
         self.assertEqual(exported[1]["price"], "-138")
 
+    def test_find_example_advances_only_after_an_empty_board(self):
+        empty = FakeResponse(b'{"demo":true,"sport_key":"basketball_nba","events":[]}')
+        sample = FakeResponse(json.dumps(CAPTURE).encode())
+        code, stdout, stderr, opener = self.run_cli(
+            ["--find-example"], error=[empty, sample], environ={"PARLAY_API_KEY": "offline-only"}
+        )
+        self.assertEqual(code, 0)
+        self.assertTrue(list(csv.DictReader(io.StringIO(stdout))))
+        requests = [call.args[0] for call in opener.open.call_args_list]
+        self.assertEqual([r.full_url.split("/")[-2] for r in requests], ["basketball_nba", "baseball_mlb"])
+        self.assertTrue(all(not r.has_header("X-api-key") for r in requests))
+        self.assertIn("basketball_nba: 0 events", stderr)
+
+    def test_find_example_stops_on_empty_limit_or_error(self):
+        empty = b'{"demo":true,"events":[]}'
+        code, stdout, _, opener = self.run_cli(["--find-example"], body=empty)
+        self.assertEqual((code, opener.open.call_count), (0, 3))
+        self.assertEqual(list(csv.DictReader(io.StringIO(stdout))), [])
+        for body in (b'{}', b'{"demo":true,"sport_key":"soccer_epl","events":[]}'):
+            code, stdout, _, opener = self.run_cli(["--find-example"], body=body)
+            self.assertEqual((code, stdout, opener.open.call_count), (1, "", 1))
+        rate_limit = HTTPError("https://example.invalid", 429, "", {}, io.BytesIO(b""))
+        code, stdout, _, opener = self.run_cli(["--find-example"], error=rate_limit)
+        self.assertEqual((code, stdout, opener.open.call_count), (1, "", 1))
+
+    def test_find_example_preserves_nonempty_board_diagnostics(self):
+        body = b'{"demo":true,"events":[{"sport_key":"basketball_nba"}]}'
+        code, stdout, stderr, opener = self.run_cli(["--find-example"], body=body)
+        self.assertEqual((code, opener.open.call_count), (0, 1))
+        self.assertIn("1 events, 0 usable rows", stderr)
+        self.assertEqual(list(csv.DictReader(io.StringIO(stdout))), [])
+        for flags in (["--full"], ["--sport", "soccer_epl"]):
+            with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+                starter.parse_args(["--find-example"] + flags)
+
     def test_empty_success_is_csv_header_and_explicit_diagnostic(self):
         for args, body in (([], b'{"demo":true,"events":[]}'), (["--full"], b"[]")):
             code, stdout, stderr, _ = self.run_cli(
