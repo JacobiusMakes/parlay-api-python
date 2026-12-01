@@ -636,25 +636,16 @@ class ParlayAPI:
     # ------------------------------------------------------------------
 
     def websocket_url(self, sport_key: str) -> str:
-        """Build the WebSocket URL for a sport.
+        """Build a private WebSocket URL with the account key in its query.
 
-        Connect with any standard WS client. On connect, the server
-        sends ``{"type":"odds_update", ...}`` with the full current
-        snapshot, then push frames as prices change. Optional
-        subscribe filter:
+        Keep the returned string out of logs, issue reports and shared output.
+        Header-capable clients can send X-API-Key on the handshake instead.
+        See examples/websocket_stream.py for a bounded header-based example.
 
-        .. code-block:: python
-
-            import asyncio, json, websockets
-            async def run():
-                url = client.websocket_url("baseball_mlb")
-                async with websockets.connect(url) as ws:
-                    while True:
-                        msg = json.loads(await ws.recv())
-                        print(msg.get("type"), len(msg.get("data") or []))
-            asyncio.run(run())
-
-        WebSocket access requires Business tier or above.
+        The initial_state frame describes the initial rows for the chosen
+        scope. Check the supplied scope and completeness fields before
+        interpreting an absence. Later odds_update frames carry changes.
+        Odds WebSocket access requires Business tier or above.
         """
         scheme = "wss" if self.base_url.startswith("https") else "ws"
         host = self.base_url.split("://", 1)[1]
