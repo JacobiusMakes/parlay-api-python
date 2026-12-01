@@ -58,6 +58,22 @@ source counts from a local endpoint. Start with fictional NBA data, then use
 your server-side key for a single coverage snapshot. Refreshing the local
 endpoint reuses that snapshot.
 
+## Check which Python package is installed
+
+The distribution name for pip is `parlay-api`. In Python, import `parlay_api`.
+Use the same interpreter for installation and for the command below:
+
+```bash
+python -c "from importlib.metadata import version; print(version('parlay-api'))"
+python -m parlay_api --help
+```
+
+The wheel linked above reports `0.3.5` and includes `--find-example`. On
+December 1, 2026 the [PyPI release](https://pypi.org/project/parlay-api/)
+was `0.3.3`. That version supports `--sport basketball_nba`. Use the linked
+wheel for the multi-sport sample finder and structured access-error examples.
+Both verification commands run locally before you make a request.
+
 ## Compare an existing odds integration
 
 [Run the local migration check](examples/odds-migration/) against two saved NBA
