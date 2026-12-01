@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.5 - 2026-12-01
+
+- Handle nested service errors on authenticated requests. Monthly credit exhaustion
+  raises `CreditLimitExceededError` and a historical lookback denial raises
+  `TierGatedError`. The client reads the service message and closes the HTTP response.
+- Add a [six-case first-response guide](examples/first-response/) and an
+  [optional FastAPI coverage starter](examples/fastapi-coverage/).
+
 ## 0.3.4 - 2026-11-30
 
 - Add an opt-in, keyless `--find-example` command. It checks up to three distinct public boards and advances only after a successful empty response. Existing single-sport and authenticated commands retain their request behavior.

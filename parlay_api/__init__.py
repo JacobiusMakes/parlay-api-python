@@ -55,7 +55,7 @@ response shapes work without further changes.
 """
 from __future__ import annotations
 
-__version__ = "0.3.4"
+__version__ = "0.3.5"
 
 import json
 import os
@@ -189,7 +189,8 @@ class ParlayAPI:
                 )
                 return json.loads(resp.read())
         except urllib.error.HTTPError as e:
-            body = e.read().decode("utf-8", errors="replace")
+            with e:
+                body = e.read().decode("utf-8", errors="replace")
             try:
                 detail = json.loads(body)
             except json.JSONDecodeError:
@@ -199,20 +200,33 @@ class ParlayAPI:
             raise ParlayAPIError(f"network error: {e}")
 
     def _handle_error(self, status: int, detail: Any) -> None:
-        msg = ""
-        if isinstance(detail, dict):
-            msg = detail.get("message") or detail.get("detail") or str(detail)
+        # FastAPI usually nests the machine code and message under "detail".
+        # Older gateways return a top-level message or plain text.
+        body = detail.get("detail", detail) if isinstance(detail, dict) else detail
+        if isinstance(body, dict):
+            code = body.get("error")
+            message = body.get("message")
         else:
-            msg = str(detail)
+            code = None
+            message = body
+        if not isinstance(message, str) and isinstance(detail, dict):
+            message = detail.get("message")
+        msg = message if isinstance(message, str) else ""
         if status == 401:
             raise InvalidAPIKeyError(msg or "Unauthorized")
         if status == 403:
-            if "credit" in msg.lower() or "limit" in msg.lower():
+            if code in ("OUT_OF_USAGE_CREDITS", "CREDIT_LIMIT_REACHED"):
+                raise CreditLimitExceededError(msg or "Credit limit exceeded")
+            # Some older routes return a generic FORBIDDEN with a textual reason.
+            legacy_credit_reasons = ("credit limit exceeded", "monthly credit limit reached",
+                                     "insufficient credits", "out of credits",
+                                     "credit quota exceeded", "credits exhausted")
+            if code in (None, "FORBIDDEN") and msg.lower().startswith(legacy_credit_reasons):
                 raise CreditLimitExceededError(msg)
             raise TierGatedError(msg or "Forbidden")
         if status == 429:
             raise RateLimitedError(msg or "Rate limited")
-        raise ParlayAPIError(f"HTTP {status}: {msg}")
+        raise ParlayAPIError(f"HTTP {status}: {msg}" if msg else f"HTTP {status}")
 
     @property
     def last_quota(self) -> Quota | None:

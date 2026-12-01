@@ -1,3 +1,4 @@
 include CHANGELOG.md
+include examples/first-response/README.md
 # The installed-package harness uses the repository's captured fixtures.
 prune tests
