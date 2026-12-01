@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.3.4 - 2026-11-30
+
+- Add an opt-in, keyless `--find-example` command. It checks up to three distinct public boards and advances only after a successful empty response. Existing single-sport and authenticated commands retain their request behavior.
+- Add a single-sport first-run command and explain how to read an empty CSV.
+
 ## 0.3.3 - 2026-09-05
 
 - Bundle the existing standalone odds workspace starter in the installed package.

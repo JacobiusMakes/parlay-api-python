@@ -2,7 +2,7 @@
 """Export one ParlayAPI odds response to CSV. Python 3.9+, standard library only.
 
 After installing parlay-api, the same starter runs as:
-    python -m parlay_api
+    python -m parlay_api --find-example
     python -m parlay_api --full --markets h2h,spreads,totals > odds.csv
 
 No key or package installation is needed for the default demo request:
@@ -291,7 +291,8 @@ def parse_args(argv=None, prog=None):
     parser = argparse.ArgumentParser(
         prog=prog, description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
-    parser.add_argument(
+    examples = parser.add_mutually_exclusive_group()
+    examples.add_argument(
         "--sport",
         choices=sorted(SPORTS),
         default="baseball_mlb",
@@ -314,7 +315,14 @@ def parse_args(argv=None, prog=None):
         default=None,
         help="full mode: include commenced games; enabled by default; --no-include-live requests pregame",
     )
+    examples.add_argument(
+        "--find-example",
+        action="store_true",
+        help="try up to three distinct public demo boards, continuing only after an empty board",
+    )
     args = parser.parse_args(argv)
+    if args.full and args.find_example:
+        parser.error("--find-example uses public demo boards only")
     if not args.full and (args.markets != ["h2h"] or args.include_live is not None):
         parser.error(
             "market and live filters require --full. The demo always returns US moneyline; it accepts no live filter."
@@ -363,6 +371,17 @@ def validate_response(payload, args):
     return rows, issues
 
 
+def fetch_payload(args, headers):
+    request = Request(request_url(args), headers=headers)
+    with build_opener(NoRedirect()).open(request, timeout=30) as response:
+        if response.status != 200:
+            raise ValueError("Expected HTTP 200")
+        body = response.read(10_000_001)
+        if len(body) > 10_000_000:
+            raise ValueError("Response exceeds the 10 MB safety limit")
+        return json.loads(body)
+
+
 def main(argv=None, prog=None):
     args = parse_args(argv, prog=prog)
     headers = {"Accept": "application/json", "User-Agent": USER_AGENT}
@@ -384,16 +403,19 @@ def main(argv=None, prog=None):
             "Demo: first five US moneyline events; shared limit 60 requests/hour per IP. PARLAY_API_KEY is ignored.",
             file=sys.stderr,
         )
-    request = Request(request_url(args), headers=headers)
+    sports = ("basketball_nba", "baseball_mlb", "icehockey_nhl") if args.find_example else (args.sport,)
     try:
-        with build_opener(NoRedirect()).open(request, timeout=30) as response:
-            if response.status != 200:
-                raise ValueError("Expected HTTP 200")
-            body = response.read(10_000_001)
-            if len(body) > 10_000_000:
-                raise ValueError("Response exceeds the 10 MB safety limit")
-            payload = json.loads(body)
-        rows, issues = validate_response(payload, args)
+        for sport in sports:
+            args.sport = sport
+            payload = fetch_payload(args, headers)
+            rows, issues = validate_response(payload, args)
+            if not args.find_example:
+                break
+            if payload.get("sport_key", sport) != sport:
+                raise ResponseContractError("demo wrapper does not match the requested sport")
+            print(f"{sport}: {len(payload['events'])} events, {len(rows)} usable rows.", file=sys.stderr)
+            if payload["events"]:
+                break
     except HTTPError as error:
         retry = error.headers.get("Retry-After") if error.headers else None
         suffix = " Retry-After: " + str(retry)[:80] if error.code == 429 and retry else ""
@@ -432,11 +454,19 @@ def main(argv=None, prog=None):
     )
     for issue in issues[:25]:
         print(json.dumps(issue, ensure_ascii=True), file=sys.stderr)
+    if rows and args.find_example:
+        print(
+            "To request your own sport and markets, create an account for an API key: "
+            "https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=cli&utm_campaign=first_csv",
+            file=sys.stderr,
+        )
     if not rows:
         print(
             "No usable rows returned. This response does not establish coverage or explain why data is absent.",
             file=sys.stderr,
         )
+        if not args.full and not args.find_example:
+            print("For a sample from another sport, run again with --find-example.", file=sys.stderr)
     return 0
 
 
