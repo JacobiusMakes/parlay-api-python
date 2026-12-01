@@ -49,6 +49,8 @@ and invalid outcomes are excluded with diagnostics on stderr. Missing timestamps
 stay empty; timestamps are not freshness guarantees. The starter makes no
 rankings or profit claims, and has no automatic retries, polling or key storage.
 
+If your first request fails, [prepare a private support report](examples/support-report/) from the HTTP status, route and optional request ID. The example runs offline.
+
 ### Serve a private FastAPI snapshot
 
 [Run the FastAPI coverage starter](examples/fastapi-coverage/) to read game and
@@ -251,4 +253,4 @@ checkout to verify the installed entry point and replay the same fixture tests.
 All test requests are mocked.
 
 Report bugs at [GitHub issues](https://github.com/JacobiusMakes/parlay-api-python/issues)
-or contact [support](mailto:peakpotentialmediaventures@gmail.com).
+or [contact Support privately](https://parlay-api.com/support).
