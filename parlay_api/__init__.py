@@ -1,57 +1,30 @@
-"""ParlayAPI Python SDK.
+"""Python client for ParlayAPI sports data.
 
-A drop-in replacement for the ``the-odds-api`` Python clients with
-extensions for player props, prediction markets, and WebSocket
-streaming.
+First public sample
+===================
 
-Quickstart
-==========
+Use the wheel linked in the repository README for the documented release.
+With that release installed, this command makes one public NBA request and
+writes the returned moneyline observations to CSV::
 
-.. code-block:: python
+    python -m parlay_api --sport basketball_nba > odds.csv
 
-    from parlay_api import ParlayAPI
+A header-only file contains zero usable observations. The program writes
+diagnostics to stderr. For other supported boards see
+``python -m parlay_api --help``.
 
-    client = ParlayAPI(api_key="YOUR_KEY")
+Evaluating an existing integration
+==================================
 
-    # TOA-compatible endpoints (identical paths and response shapes)
-    sports = client.sports()
-    odds = client.odds(
-        "baseball_mlb",
-        regions="us",
-        markets="h2h,spreads,totals",
-        odds_format="american",
-    )
-    events = client.events("baseball_mlb")
-    scores = client.scores("baseball_mlb", days_from=1)
+For an existing v4 client, check the event identifiers, market and bookmaker
+filters, response fields, timestamps and request costs your application uses.
+The repository includes an offline example with two different IDs for one
+fictional NBA fixture. From the repository root, run::
 
-    # ParlayAPI-specific extensions
-    props = client.props(
-        "baseball_mlb",
-        markets=["player_strikeouts", "player_total_bases"],
-        bookmakers=["draftkings", "fanduel"],
-    )
+    python3 examples/odds-migration/compare.py examples/odds-migration/example.json
 
-    # Devig helpers
-    fair_over, fair_under = client.devig(over_price=-110, under_price=-110)
-
-Migrating from the-odds-api
-===========================
-
-Step 1: ``pip install parlay-api``
-Step 2: Change one import:
-
-.. code-block:: python
-
-    # before
-    from the_odds_api import OddsAPI
-    client = OddsAPI(api_key=KEY)
-
-    # after
-    from parlay_api import ParlayAPI as OddsAPI  # alias keeps the rest unchanged
-    client = OddsAPI(api_key=KEY)
-
-The same paths (``/v4/sports``, ``/v4/sports/{sport}/odds``, etc.) and
-response shapes work without further changes.
+See https://github.com/JacobiusMakes/parlay-api-python#readme for the current
+installation command and instructions for making a private account request.
 """
 from __future__ import annotations
 
