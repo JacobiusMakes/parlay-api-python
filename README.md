@@ -56,6 +56,13 @@ source counts from a local endpoint. Start with fictional NBA data, then use
 your server-side key for a single coverage snapshot. Refreshing the local
 endpoint reuses that snapshot.
 
+## Compare an existing odds integration
+
+[Run the local migration check](examples/odds-migration/) against two saved NBA
+moneyline responses. It checks the request filters, event identity, bookmaker,
+outcome prices and timestamps your application requires. The fictional example
+runs with Python alone. Try an empty board or an HTTP 403 to see which check fails.
+
 ## Plan a request schedule before polling
 
 Use the free [API workload planner](https://parlay-api.com/tools/api-workload?utm_source=github&utm_medium=sdk_readme&utm_campaign=parlay-api-python)
