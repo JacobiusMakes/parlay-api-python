@@ -163,6 +163,8 @@ except ParlayAPIError as error:
     print(type(error).__name__)
 ```
 
+[Diagnose six first-response outcomes](examples/first-response/), including an exhausted allowance, a plan lookback, an empty selection and a stale market timestamp.
+
 Practice choosing a next check with the
 [offline first-response rehearsal](https://github.com/JacobiusMakes/parlayapi-notebooks/tree/main/labs/response-triage).
 Its twelve invented cases distinguish authentication, access, rate-limit and
