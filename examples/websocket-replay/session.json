@@ -1,0 +1,177 @@
+[
+  {
+    "action": "open",
+    "connection": 1
+  },
+  {
+    "action": "frame",
+    "connection": 1,
+    "frame": {
+      "type": "initial_state",
+      "sport_key": "basketball_nba",
+      "snapshot_scope": "recent_rows",
+      "snapshot_complete": false,
+      "data": [
+        {
+          "sport_key": "basketball_nba",
+          "event_id": "fictional-north-south",
+          "home_team": "North Owls",
+          "away_team": "South Foxes",
+          "bookmaker": "example_book",
+          "kind": "game",
+          "market_key": "h2h",
+          "period_key": null,
+          "home_ml": -115,
+          "away_ml": 105,
+          "last_update": 1806600000000
+        }
+      ]
+    }
+  },
+  {
+    "action": "frame",
+    "connection": 1,
+    "frame": {
+      "type": "odds_update",
+      "sport_key": "basketball_nba",
+      "data": [
+        {
+          "sport_key": "basketball_nba",
+          "event_id": "fictional-north-south",
+          "home_team": "North Owls",
+          "away_team": "South Foxes",
+          "bookmaker": "example_book",
+          "kind": "game",
+          "market_key": "h2h",
+          "period_key": null,
+          "home_ml": -115,
+          "away_ml": 105,
+          "last_update": 1806600000000
+        }
+      ]
+    }
+  },
+  {
+    "action": "frame",
+    "connection": 1,
+    "frame": {
+      "type": "odds_update",
+      "sport_key": "basketball_nba",
+      "data": [
+        {
+          "sport_key": "basketball_nba",
+          "event_id": "fictional-north-south",
+          "home_team": "North Owls",
+          "away_team": "South Foxes",
+          "bookmaker": "example_book",
+          "kind": "game",
+          "market_key": "h2h",
+          "period_key": null,
+          "home_ml": -120,
+          "away_ml": 110,
+          "last_update": 1806600006000
+        }
+      ]
+    }
+  },
+  {
+    "action": "frame",
+    "connection": 1,
+    "frame": {
+      "type": "heartbeat",
+      "timestamp": 1806600010
+    }
+  },
+  {
+    "action": "disconnect",
+    "connection": 1
+  },
+  {
+    "action": "open",
+    "connection": 2
+  },
+  {
+    "action": "frame",
+    "connection": 1,
+    "frame": {
+      "type": "odds_update",
+      "sport_key": "basketball_nba",
+      "data": [
+        {
+          "sport_key": "basketball_nba",
+          "event_id": "fictional-north-south",
+          "home_team": "North Owls",
+          "away_team": "South Foxes",
+          "bookmaker": "example_book",
+          "kind": "game",
+          "market_key": "h2h",
+          "period_key": null,
+          "home_ml": -115,
+          "away_ml": 105,
+          "last_update": 1806600000000
+        }
+      ]
+    }
+  },
+  {
+    "action": "frame",
+    "connection": 2,
+    "frame": {
+      "type": "initial_state",
+      "sport_key": "basketball_nba",
+      "snapshot_scope": "recent_rows",
+      "snapshot_complete": false,
+      "data": []
+    }
+  },
+  {
+    "action": "frame",
+    "connection": 2,
+    "frame": {
+      "type": "odds_update",
+      "sport_key": "basketball_nba",
+      "data": [
+        {
+          "sport_key": "basketball_nba",
+          "event_id": "fictional-north-south",
+          "home_team": "North Owls",
+          "away_team": "South Foxes",
+          "bookmaker": "example_book",
+          "kind": "game",
+          "market_key": "h2h",
+          "period_key": null,
+          "home_ml": -115,
+          "away_ml": 105,
+          "last_update": 1806600012000
+        }
+      ]
+    }
+  },
+  {
+    "action": "cancel",
+    "connection": 2
+  },
+  {
+    "action": "frame",
+    "connection": 2,
+    "frame": {
+      "type": "odds_update",
+      "sport_key": "basketball_nba",
+      "data": [
+        {
+          "sport_key": "basketball_nba",
+          "event_id": "fictional-north-south",
+          "home_team": "North Owls",
+          "away_team": "South Foxes",
+          "bookmaker": "example_book",
+          "kind": "game",
+          "market_key": "h2h",
+          "period_key": null,
+          "home_ml": -115,
+          "away_ml": 105,
+          "last_update": 1806600000000
+        }
+      ]
+    }
+  }
+]

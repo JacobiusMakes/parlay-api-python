@@ -189,7 +189,10 @@ runs without keys or API requests.
 After a successful SDK request, `client.last_quota` contains the returned usage
 headers. Header fields may be `None` when the service does not provide them.
 
-Optional WebSocket examples require `python -m pip install 'parlay-api[ws]'`.
+Practice a disconnect, duplicate update and reconnect using the [offline WebSocket replay](examples/websocket-replay).
+It runs with Python alone and includes a fictional price trace.
+
+The optional live WebSocket example requires `python -m pip install 'parlay-api[ws]'`.
 WebSocket access is Business tier and up; see the current docs before connecting.
 
 ### Request delayed Pinnacle game lines
