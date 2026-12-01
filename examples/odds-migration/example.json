@@ -1,0 +1,97 @@
+{
+  "scope": {
+    "home_team": "Harbor Owls",
+    "away_team": "Valley Comets",
+    "commence_time": "2026-11-17T01:00:00Z",
+    "book": "example_book",
+    "require_market_clock": true
+  },
+  "previous": {
+    "event_id": "provider-a-17",
+    "request": {
+      "method": "GET",
+      "path": "/v4/sports/basketball_nba/odds",
+      "query": {
+        "regions": "us",
+        "markets": "h2h",
+        "oddsFormat": "american"
+      }
+    },
+    "status": 200,
+    "body": [
+      {
+        "id": "provider-a-17",
+        "sport_key": "basketball_nba",
+        "home_team": "Harbor Owls",
+        "away_team": "Valley Comets",
+        "commence_time": "2026-11-17T01:00:00Z",
+        "bookmakers": [
+          {
+            "key": "example_book",
+            "last_update": "2026-11-17T00:53:21Z",
+            "markets": [
+              {
+                "key": "h2h",
+                "last_update": "2026-11-17T00:53:21Z",
+                "outcomes": [
+                  {
+                    "name": "Harbor Owls",
+                    "price": -120
+                  },
+                  {
+                    "name": "Valley Comets",
+                    "price": 105
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "candidate": {
+    "event_id": "provider-b-42",
+    "request": {
+      "method": "GET",
+      "path": "/v1/sports/basketball_nba/odds",
+      "query": {
+        "regions": "us",
+        "markets": "h2h",
+        "oddsFormat": "american"
+      }
+    },
+    "status": 200,
+    "body": [
+      {
+        "id": "provider-b-42",
+        "sport_key": "basketball_nba",
+        "home_team": "Harbor Owls",
+        "away_team": "Valley Comets",
+        "commence_time": "2026-11-17T01:00:00Z",
+        "bookmakers": [
+          {
+            "key": "example_book",
+            "last_update": "2026-11-17T00:56:12Z",
+            "markets": [
+              {
+                "key": "h2h",
+                "last_update": "2026-11-17T00:56:12Z",
+                "outcomes": [
+                  {
+                    "name": "Harbor Owls",
+                    "price": -125
+                  },
+                  {
+                    "name": "Valley Comets",
+                    "price": 110
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

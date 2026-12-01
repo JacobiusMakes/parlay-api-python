@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'examples/odds_workspace.py'
+      - 'examples/odds-migration/**'
       - 'examples/test_odds_workspace.py'
       - 'parlay_api/**'
       - 'tests/**'
@@ -12,6 +13,7 @@ on:
     branches: [main]
     paths:
       - 'examples/odds_workspace.py'
+      - 'examples/odds-migration/**'
       - 'parlay_api/**'
       - 'pyproject.toml'
 permissions:
@@ -33,4 +35,4 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
-          python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py"
+          python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py" "$GITHUB_WORKSPACE/tests/test_migration_example.py"
