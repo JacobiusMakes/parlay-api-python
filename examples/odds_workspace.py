@@ -454,6 +454,12 @@ def main(argv=None, prog=None):
     )
     for issue in issues[:25]:
         print(json.dumps(issue, ensure_ascii=True), file=sys.stderr)
+    if rows and args.find_example:
+        print(
+            "To request your own sport and markets, create an account for an API key: "
+            "https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=cli&utm_campaign=first_csv",
+            file=sys.stderr,
+        )
     if not rows:
         print(
             "No usable rows returned. This response does not establish coverage or explain why data is absent.",

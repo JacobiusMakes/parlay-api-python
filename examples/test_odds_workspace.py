@@ -231,6 +231,8 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual([r.full_url.split("/")[-2] for r in requests], ["basketball_nba", "baseball_mlb"])
         self.assertTrue(all(not r.has_header("X-api-key") for r in requests))
         self.assertIn("basketball_nba: 0 events", stderr)
+        self.assertIn("utm_medium=cli", stderr)
+        self.assertNotIn("utm_medium=cli", stdout)
 
     def test_find_example_stops_on_empty_limit_or_error(self):
         empty = b'{"demo":true,"events":[]}'
@@ -249,6 +251,7 @@ class WorkspaceTests(unittest.TestCase):
         code, stdout, stderr, opener = self.run_cli(["--find-example"], body=body)
         self.assertEqual((code, opener.open.call_count), (0, 1))
         self.assertIn("1 events, 0 usable rows", stderr)
+        self.assertNotIn("utm_medium=cli", stderr)
         self.assertEqual(list(csv.DictReader(io.StringIO(stdout))), [])
         for flags in (["--full"], ["--sport", "soccer_epl"]):
             with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
