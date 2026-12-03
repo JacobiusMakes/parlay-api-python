@@ -18,6 +18,8 @@ Open `odds.csv` and look for an event, bookmaker, outcome and price. A header
 alone means there were no usable rows in this response. You can also
 [inspect the NBA demo in your browser](https://parlay-api.com/v1/try/basketball_nba/odds).
 
+[Turn your NBA CSV into an offline game-by-game report](examples/nba-csv-report/). See both team prices from each bookmaker, along with missing sides and market clocks. The kit includes a fictional report you can open immediately.
+
 For a DataFrame, [watch the five-minute Python walkthrough](https://www.youtube.com/watch?v=y-OUqORA8wo)
 or [open the notebook and transcript](https://jacobiusmakes.github.io/parlayapi-notebooks/first-request/).
 The lesson starts with two fictional outcomes and shows how to keep each

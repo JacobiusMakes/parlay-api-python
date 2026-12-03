@@ -1,0 +1,4 @@
+event_id,sport_key,home_team,away_team,commence_time,bookmaker_key,bookmaker_title,bookmaker_last_update,market_key,market_last_update,outcome_name,point,price
+fictional-final,basketball_nba,Harbor Owls,Valley Foxes,,north,Fictional north,,h2h,2026-10-01T14:00:01Z,Harbor Owls,,-115
+fictional-final,basketball_nba,Harbor Owls,Valley Foxes,,north,Fictional north,,h2h,2026-10-01T14:00:01Z,Valley Foxes,,105
+fictional-final,basketball_nba,Harbor Owls,Valley Foxes,,south,Fictional south,,h2h,,Harbor Owls,,110

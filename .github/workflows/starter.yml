@@ -7,6 +7,7 @@ on:
       - 'examples/websocket_stream.py'
       - 'examples/websocket-replay/**'
       - 'examples/support-report/**'
+      - 'examples/nba-csv-report/**'
       - 'examples/test_odds_workspace.py'
       - 'parlay_api/**'
       - 'tests/**'
@@ -20,6 +21,7 @@ on:
       - 'examples/websocket_stream.py'
       - 'examples/websocket-replay/**'
       - 'examples/support-report/**'
+      - 'examples/nba-csv-report/**'
       - 'parlay_api/**'
       - 'pyproject.toml'
 permissions:
@@ -33,6 +35,8 @@ jobs:
         python: ['3.9', '3.13']
     steps:
       - uses: actions/checkout@v4
+      - name: Check the local moneyline report
+        run: python3 -m unittest discover -s examples/nba-csv-report
       - uses: actions/setup-python@v5
         with:
           python-version: ${{ matrix.python }}
