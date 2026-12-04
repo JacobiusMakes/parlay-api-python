@@ -2,7 +2,7 @@
 
 Which bookmaker supplied both team prices? Which market supplied a timestamp? Generate a standalone HTML report with Python 3.9 or newer. The reporter reads a local CSV and the resulting page works offline.
 
-[Download the report kit](https://github.com/JacobiusMakes/parlay-api-python/releases/download/nba-csv-report-v1/nba-csv-report.zip). Open `fictional-report.html` to see the example immediately. North has both prices. South has only the Owls price, with its market time missing.
+[Download the report kit](https://github.com/JacobiusMakes/parlay-api-python/releases/download/nba-csv-report-v1.1/nba-csv-report.zip). Open `fictional-report.html` to see the example immediately. North has both prices. South has only the Owls price, with its market time missing.
 
 To regenerate the example in the extracted directory:
 
@@ -19,5 +19,23 @@ python3 -m parlay_api --sport basketball_nba > odds.csv && python3 report.py odd
 ```
 
 Open `nba-report.html`. Each game retains its event ID, and each row uses one bookmaker’s NBA moneyline outcomes. A dash marks a missing or unusable price. Conflicting or extra selections make the row ambiguous. If the market clock is missing, the page leaves that visible. A header-only export gives an empty report. Check the starter’s diagnostics for skipped rows.
+
+## Can you compare both prices at a deadline?
+
+The starter CSV records the market update time. A replay also needs the time your collector had the response. File modification time cannot recover that observation. If you recorded both clocks, the included converter can export one team from two named books to the [base-R replay kit](https://github.com/JacobiusMakes/parlayapiR/releases/tag/two-book-replay-v1).
+
+From the extracted Python kit or this example directory, run the following with the supplied fictional pair. Its collector had both rows at 14:00:06 UTC.
+
+```sh
+python3 replay_pair.py fictional-pair.csv --event fictional-final --team "Harbor Owls" --books north south --received-at 2026-10-01T14:00:06Z > replay.csv
+```
+
+After the command succeeds, give the R kit the path to that CSV. From its extracted directory, run:
+
+```sh
+Rscript compare-books.R /path/to/replay.csv 2026-10-01T14:00:06Z 2000 fictional-final nba_preview_unspecified "Harbor Owls" north south
+```
+
+South’s 2.05 leads at the 2,000 ms limit. Change the limit to 1,000 ms and North’s 1,500 ms source age rules out the comparison. The public preview omits the period, so its exported rows have their own scope. A missing market clock, ambiguous price or update later than receipt stops the conversion before it writes any rows. Use a known receipt for each snapshot and keep the original files.
 
 For a larger private project, [set up your own API key](https://parlay-api.com/signup?utm_source=github&utm_medium=python_tutorial&utm_campaign=nba_csv_report&utm_content=reader). Check plan access and endpoint cost for your request.
