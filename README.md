@@ -250,6 +250,8 @@ game lines only. The standard live Pinnacle feed is unavailable.
 
 ## Existing examples
 
+[Compare a +120 quote with a +105 close in the worked Python notebook](https://nbviewer.org/github/JacobiusMakes/betting-model-starter/blob/main/worked/closing-prices-worked.ipynb). Read the calculated price difference, then inspect how simulated books priced the same game at the close. The tables and chart open in your browser.
+
 [Load a historical closing-lines CSV into SQLite](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/historical-export). Start with three fictional rows, run the missing-price query, then import a saved export into a new private database. No API request is needed for the workshop.
 
 The installed command and the standalone
