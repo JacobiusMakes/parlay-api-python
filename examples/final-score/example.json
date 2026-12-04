@@ -1,0 +1,23 @@
+[
+  {
+    "id": "example-usa-vietnam",
+    "home_team": "United States",
+    "away_team": "Vietnam",
+    "completed": true,
+    "scores": [{"name":"Vietnam","score":"0"},{"name":"United States","score":"3"}]
+  },
+  {
+    "id": "example-portugal-usa",
+    "home_team": "Portugal",
+    "away_team": "United States",
+    "completed": true,
+    "scores": [{"name":"United States","score":"0"},{"name":"Portugal","score":"0"}]
+  },
+  {
+    "id": "example-pending",
+    "home_team": "Harbor",
+    "away_team": "Vale",
+    "completed": false,
+    "scores": null
+  }
+]

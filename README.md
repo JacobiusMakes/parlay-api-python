@@ -186,6 +186,8 @@ The freshness cutoff accepts 60 to 86,400 seconds and applies to each book's
 price. `total_games_covered` counts distinct events on the board before the
 per-book freshness cutoff. The response includes the server's `as_of` time.
 
+[Read a final football score by event ID](examples/final-score/). Run the saved Portugal–U.S. 0–0 example locally, then try a pending match. The reader preserves zero and matches each score to the named team even when the away score arrives first.
+
 The client includes sports, odds, events, scores, historical odds, player props,
 futures, usage and other endpoint methods. Check [current API documentation](https://parlay-api.com/docs)
 for parameters, plan requirements and coverage. If migrating from another API,
