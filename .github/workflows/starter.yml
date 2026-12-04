@@ -8,6 +8,7 @@ on:
       - 'examples/websocket-replay/**'
       - 'examples/support-report/**'
       - 'examples/nba-csv-report/**'
+      - 'examples/final-score/**'
       - 'examples/test_odds_workspace.py'
       - 'parlay_api/**'
       - 'tests/**'
@@ -22,6 +23,7 @@ on:
       - 'examples/websocket-replay/**'
       - 'examples/support-report/**'
       - 'examples/nba-csv-report/**'
+      - 'examples/final-score/**'
       - 'parlay_api/**'
       - 'pyproject.toml'
 permissions:
@@ -46,6 +48,8 @@ jobs:
         run: |
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
           python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py" "$GITHUB_WORKSPACE/tests/test_migration_example.py"
+      - name: Check the saved final-score reader
+        run: python -B -m unittest discover -s examples/final-score
       - name: Exercise the offline support report
         run: python -B -m unittest discover -s examples/support-report -p test_support_repro.py
       - name: Replay fictional frames and exercise a loopback WebSocket
