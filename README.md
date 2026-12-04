@@ -5,6 +5,10 @@ no runtime dependencies and includes a one-request odds-to-CSV starter.
 
 ## Get your first CSV without a key
 
+To try the comparison before installing Python, [open the basketball quickstart in Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/01-quickstart.ipynb) and choose **Run all**. Two fictional bookmakers quote the Comets and Owls. The notebook shows which book offers the higher payout for each team. The default exercise makes no API calls.
+
+En español, [prueba el ejemplo de cuotas de la NBA en Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/primera-consulta-nba.ipynb) para convertir dos precios ficticios en una tabla de pandas.
+
 Install the 0.3.5 wheel from this repository’s GitHub Releases, then make one
 public NBA request. This version includes the sample finder and handles structured
 API access errors.
