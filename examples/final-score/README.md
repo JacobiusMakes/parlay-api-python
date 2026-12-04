@@ -4,7 +4,7 @@ Portugal and the United States finished 0–0 in the 2023 Women’s World Cup. A
 
 [Replay Group E in your browser](https://jacobiusmakes.github.io/parlayapi-notebooks/womens-world-cup-group-e/) · [Ver a tabela em português](https://jacobiusmakes.github.io/parlayapi-notebooks/womens-world-cup-group-e/pt-br/)
 
-From this directory, use Python 3.9 or newer. The example needs only the standard library and makes no network requests.
+[Download the complete example (ZIP)](https://github.com/JacobiusMakes/parlay-api-python/releases/download/final-score-reader-v1/final-score-reader.zip) and open a terminal in the extracted directory. Use Python 3.9 or newer. The example needs only the standard library and makes no network requests.
 
 ```sh
 python3 read_score.py example.json example-portugal-usa
