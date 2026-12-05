@@ -1,186 +1,181 @@
-"""Cross-book +EV scanner using ParlayAPI.
+"""Compare prices for the same player prop in one returned page.
 
-Pulls a sport's player props from every book ParlayAPI tracks, picks
-the sharpest book in the lineup as the "true probability" baseline,
-devigs that book's prices, and then surfaces every other book where a
-posted price implies a probability lower than the fair probability by
-more than the threshold (default 3 percentage points).
+    python examples/ev_scanner.py --example
+    python examples/ev_scanner.py basketball_nba player_points --baseline bet365
 
-This is the kind of tool davpwave was building. Run it as-is, or read
-it as a template for your own model.
-
-Usage:
-    export PARLAY_API_KEY=...
-    python ev_scanner.py baseball_mlb player_strikeouts --edge 3.0
-    python ev_scanner.py basketball_nba player_points --edge 5.0 --top 30
-    python ev_scanner.py icehockey_nhl player_shots_on_goal --baseline pinnacle
+The first command runs two fictional basketball games offline. The second uses
+PARLAY_API_KEY for a metered props request. Choose a reference book with both
+sides priced. A difference from its no-vig estimate depends on that reference,
+quote timing and settlement rules. This calculation does not verify availability.
 """
 from __future__ import annotations
 
 import argparse
+import math
 import os
 import sys
 from collections import defaultdict
 from dataclasses import dataclass
 
-# Adjust if you've installed the SDK with pip
-sys.path.insert(0, "..")
 from parlay_api import ParlayAPI, ParlayAPIError
 
-# Books we treat as "sharp enough" to use as a fair-price baseline. The
-# order matters: we use the first one in this list that has a price for
-# a given (player, market, line). Pinnacle is the canonical reference,
-# Novig and ProphetX are exchanges (peer-to-peer, no vig in the
-# theoretical limit), bet365 has the tightest market on US books.
-DEFAULT_BASELINES = ["pinnacle", "novig", "prophetx", "bet365"]
+DEFAULT_BASELINES = ["novig", "prophetx", "bet365"]
 
 
-@dataclass
-class Edge:
+@dataclass(frozen=True)
+class Selection:
+    event: str
     player: str
     market: str
+    period: str
     line: float
+
+
+@dataclass(frozen=True)
+class Edge(Selection):
     book: str
-    side: str            # "Over" or "Under"
+    side: str
     book_price: int
-    book_implied: float  # what the book's price implies
-    fair_prob: float     # baseline-devigged probability
-    edge_pct: float      # fair - book_implied, in percentage points
+    book_implied: float
+    fair_prob: float
+    edge_pct: float
     baseline_book: str
     baseline_price: int
 
 
-def find_edges(
-    api: ParlayAPI,
-    sport: str,
-    market: str,
-    baselines: list[str],
-    edge_threshold_pct: float,
-) -> list[Edge]:
-    rows = api.props(sport, markets=[market])
-    if not rows:
-        return []
-
-    # Group rows by (player, market_key, line) so we can find both sides
-    grouped: dict[tuple[str, str, float], dict[str, dict]] = defaultdict(dict)
-    for r in rows:
-        key = (
-            r.get("player_name") or r.get("player") or "",
-            r.get("market_key") or "",
-            float(r.get("line") or 0.0),
-        )
-        if not key[0]:
-            continue
-        book = r.get("bookmaker") or r.get("source")
-        if not book:
-            continue
-        grouped[key][book] = r
-
-    edges: list[Edge] = []
-
-    for (player, mkt, line), books in grouped.items():
-        baseline = _pick_baseline(books, baselines)
-        if baseline is None:
-            continue
-        bbook, brow = baseline
-        b_over = brow.get("over_price")
-        b_under = brow.get("under_price")
-        if b_over is None or b_under is None:
-            continue
-
-        try:
-            fair_over, fair_under = ParlayAPI.devig(b_over, b_under)
-        except ValueError:
-            continue
-
-        # Compare every book's posted price (Over and Under separately)
-        # against the baseline-devigged fair probability.
-        for book, row in books.items():
-            if book == bbook:
-                continue
-            for side, fair_p, book_price in (
-                ("Over", fair_over, row.get("over_price")),
-                ("Under", fair_under, row.get("under_price")),
-            ):
-                if book_price is None:
-                    continue
-                book_implied = ParlayAPI.american_to_implied(book_price)
-                edge_pp = (fair_p - book_implied) * 100
-                if edge_pp >= edge_threshold_pct:
-                    edges.append(Edge(
-                        player=player,
-                        market=mkt,
-                        line=line,
-                        book=book,
-                        side=side,
-                        book_price=int(book_price),
-                        book_implied=book_implied,
-                        fair_prob=fair_p,
-                        edge_pct=edge_pp,
-                        baseline_book=bbook,
-                        baseline_price=int(b_over if side == "Over" else b_under),
-                    ))
-
-    edges.sort(key=lambda e: -e.edge_pct)
-    return edges
+def text(value):
+    return value.strip() if isinstance(value, str) else ""
 
 
-def _pick_baseline(books: dict[str, dict], preference: list[str]) -> tuple[str, dict] | None:
-    """Pick the sharpest available book that has both Over and Under priced."""
-    for pref in preference:
-        if pref in books:
-            row = books[pref]
-            if row.get("over_price") is not None and row.get("under_price") is not None:
-                return (pref, row)
+def number(value):
+    if value is None or isinstance(value, bool):
+        return None
+    try:
+        result = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return result if math.isfinite(result) else None
+
+
+def price(value):
+    value = number(value)
+    if value is not None and value.is_integer() and abs(value) >= 100:
+        return int(value)
     return None
 
 
-def fmt_price(price: int) -> str:
-    return f"+{price}" if price > 0 else str(price)
+def selection_for(row, sport, market):
+    if not isinstance(row, dict) or row.get("sport_key", sport) != sport:
+        return None
+    event = text(row.get("canonical_event_id"))
+    player = text(row.get("player") or row.get("player_name"))
+    period = text(row.get("period"))
+    line = number(row.get("line"))
+    if not event or not player or row.get("market_key") != market or line is None:
+        return None
+    if period.casefold() in {"", "unknown", "unspecified", "ambiguous"}:
+        return None
+    return Selection(event, player, market, period, line)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("sport", help="e.g. baseball_mlb, basketball_nba, icehockey_nhl")
-    parser.add_argument("market", help="e.g. player_points, player_strikeouts")
-    parser.add_argument("--edge", type=float, default=3.0,
-                        help="Edge threshold in percentage points (default 3.0)")
-    parser.add_argument("--top", type=int, default=20,
-                        help="Show top N edges (default 20)")
-    parser.add_argument("--baseline", nargs="+", default=DEFAULT_BASELINES,
-                        help=f"Baseline books, in order (default {DEFAULT_BASELINES})")
-    parser.add_argument("--api-key", default=os.environ.get("PARLAY_API_KEY"),
-                        help="ParlayAPI key (env: PARLAY_API_KEY)")
-    args = parser.parse_args()
+def compare_rows(rows, sport, market, baselines, edge_threshold_pct):
+    if not isinstance(rows, list):
+        raise ValueError("Expected a flat array of player prop rows.")
+    # Multiple price pairs for the same book and selection are ambiguous.
+    groups = defaultdict(lambda: defaultdict(set))
+    for row in rows:
+        selection = selection_for(row, sport, market)
+        if selection is None:
+            continue
+        book = text(row.get("bookmaker") or row.get("source"))
+        if not book or row.get("is_dfs_flat_payout") or row.get("dfs_normalized"):
+            continue
+        pair = (price(row.get("over_price")), price(row.get("under_price")))
+        groups[selection][book].add(pair)
 
-    if not args.api_key:
-        print("error: set PARLAY_API_KEY env var or pass --api-key", file=sys.stderr)
-        return 2
+    edges = []
+    for selection, quotes in groups.items():
+        books = {book: next(iter(pairs)) for book, pairs in quotes.items() if len(pairs) == 1}
+        reference = next((b for b in baselines if b in books and None not in books[b]), None)
+        if reference is None:
+            continue
+        estimate = ParlayAPI.devig(*books[reference])
+        for book, pair in books.items():
+            if book == reference:
+                continue
+            for side, quoted, fair in zip(("Over", "Under"), pair, estimate):
+                if quoted is None:
+                    continue
+                implied = ParlayAPI.american_to_implied(quoted)
+                difference = (fair - implied) * 100
+                if difference >= edge_threshold_pct:
+                    edges.append(Edge(
+                        event=selection.event, player=selection.player, market=selection.market,
+                        period=selection.period, line=selection.line, book=book, side=side,
+                        book_price=quoted, book_implied=implied, fair_prob=fair,
+                        edge_pct=difference, baseline_book=reference,
+                        baseline_price=books[reference][0 if side == "Over" else 1],
+                    ))
+    return sorted(edges, key=lambda edge: -edge.edge_pct)
 
-    api = ParlayAPI(api_key=args.api_key)
-    try:
-        edges = find_edges(api, args.sport, args.market,
-                           baselines=args.baseline,
-                           edge_threshold_pct=args.edge)
-    except ParlayAPIError as e:
-        print(f"error: {e}", file=sys.stderr)
-        return 1
+
+def find_edges(api, sport, market, baselines, edge_threshold_pct):
+    rows = api.props(sport, markets=[market], odds_format="american")
+    return compare_rows(rows, sport, market, baselines, edge_threshold_pct)
+
+
+def example_rows():
+    reference = dict(sport_key="basketball_nba", canonical_event_id="game-friday",
+                     player="Jules Reed", market_key="player_points", period="FULL",
+                     line=19.5, bookmaker="demo_reference", over_price=-110, under_price=-110)
+    friday = dict(reference, bookmaker="demo_book", over_price=120, under_price=-140)
+    sunday = dict(friday, canonical_event_id="game-sunday", over_price=150, under_price=-180)
+    return [reference, friday, sunday]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("sport", nargs="?", help="e.g. basketball_nba")
+    parser.add_argument("market", nargs="?", help="e.g. player_points")
+    parser.add_argument("--example", action="store_true", help="run the fictional two-game example offline")
+    parser.add_argument("--edge", type=float, default=3.0, help="minimum difference in percentage points")
+    parser.add_argument("--top", type=int, default=20, help="maximum results to display")
+    parser.add_argument("--baseline", nargs="+", help="reference books in preference order")
+    parser.add_argument("--api-key", help="key for a metered request (prefer the PARLAY_API_KEY environment variable)")
+    args = parser.parse_args(argv)
+    if args.top < 1 or not math.isfinite(args.edge) or args.edge < 0:
+        parser.error("--top must be positive and --edge must be finite and nonnegative")
+    api = None
+    if args.example:
+        if args.sport or args.market or args.api_key or args.baseline:
+            parser.error("--example supplies its own sport, market and books")
+        print("Fictional NBA player points. Jules Reed has the same 19.5 line in two games.")
+        print("Friday: the reference is -110/-110. The other book offers Over +120.")
+        print("Sunday: Over +150 belongs to a different event and has no Sunday reference.")
+        edges = compare_rows(example_rows(), "basketball_nba", "player_points", ["demo_reference"], args.edge)
+    else:
+        if not args.sport or not args.market:
+            parser.error("choose --example or supply a sport and market")
+        key = (args.api_key or os.environ.get("PARLAY_API_KEY") or "").strip()
+        if not key:
+            parser.error("set PARLAY_API_KEY for a metered request, or use --example")
+        try:
+            api = ParlayAPI(api_key=key)
+            edges = find_edges(api, args.sport, args.market,
+                               args.baseline or DEFAULT_BASELINES, args.edge)
+        except (ParlayAPIError, ValueError) as error:
+            print(f"Could not read the requested props: {error}", file=sys.stderr)
+            return 1
 
     if not edges:
-        print(f"no +{args.edge:.1f}% edges found on {args.sport} / {args.market}")
-        return 0
-
-    print(f"\nTop {min(args.top, len(edges))} +EV bets on "
-          f"{args.sport} / {args.market} (baseline: {args.baseline}):\n")
-    print(f"{'Player':22} {'Line':>5} {'Side':5} {'Book':12} {'Price':6} "
-          f"{'Implied':>8} {'Fair':>8} {'Edge':>7}")
-    print("-" * 86)
-    for e in edges[:args.top]:
-        print(f"{e.player[:22]:22} {e.line:5.1f} {e.side:5} {e.book:12} "
-              f"{fmt_price(e.book_price):>6} {e.book_implied*100:>6.1f}%  "
-              f"{e.fair_prob*100:>6.1f}%  {e.edge_pct:>+5.1f}pp")
-
-    print(f"\nQuota: {api.last_quota}")
+        print(f"No eligible same-event comparison reached {args.edge:g} pp in these rows.")
+    for edge in edges[:args.top]:
+        print(f"{edge.event} | {edge.player} | {edge.market} | {edge.period} | {edge.side} {edge.line:g}")
+        print(f"  {edge.book} {edge.book_price:+d} implies {100 * edge.book_implied:.2f}%. "
+              f"{edge.baseline_book} no-vig estimate {100 * edge.fair_prob:.2f}%. "
+              f"Difference {edge.edge_pct:+.2f} pp.")
+    if api is not None and edges:
+        print(f"Quota: {api.last_quota}")
     return 0
 
 
