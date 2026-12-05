@@ -110,7 +110,7 @@ def inspect_sample(payload):
             return None
         try:
             if not is_text(value) or not re.fullmatch(
-                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})", value
+                r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:[0-5]\d)", value
             ):
                 raise ValueError()
             # Validate the calendar fields on Python 3.9, retaining all supplied fraction digits in the export.
