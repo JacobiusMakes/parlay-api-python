@@ -80,6 +80,10 @@ was `0.3.3`. That version supports `--sport basketball_nba`. Use the linked
 wheel for the multi-sport sample finder and structured access-error examples.
 Both verification commands run locally before you make a request.
 
+## Backtest forecasts against the 2024 NBA Finals
+
+Boston lost Game 4 by 38. How much better would a forecast look if you let the model revise it the next morning? [Read the worked example](examples/finals-forecast.ipynb) or [change a forecast in browser Python](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlay-api-python%2Fmain%2Fexamples%2Ffinals-forecast.ipynb). The notebook uses official final scores and fictional probabilities. It runs without an API key.
+
 ## Compare an existing odds integration
 
 [Run the local migration check](examples/odds-migration/) against two saved NBA
