@@ -2,6 +2,8 @@ name: Installed Python starter
 on:
   pull_request:
     paths:
+      - 'examples/arb_finder.py'
+      - 'examples/price-pair.ipynb'
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
       - 'examples/websocket_stream.py'
@@ -17,6 +19,9 @@ on:
   push:
     branches: [main]
     paths:
+      - 'examples/arb_finder.py'
+      - 'examples/price-pair.ipynb'
+      - 'tests/test_price_pair.py'
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
       - 'examples/websocket_stream.py'
@@ -47,6 +52,7 @@ jobs:
         working-directory: ${{ runner.temp }}
         run: |
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
+          python "$GITHUB_WORKSPACE/tests/test_price_pair.py"
           python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py" "$GITHUB_WORKSPACE/tests/test_migration_example.py"
       - name: Check the saved final-score reader
         run: python -B -m unittest discover -s examples/final-score
