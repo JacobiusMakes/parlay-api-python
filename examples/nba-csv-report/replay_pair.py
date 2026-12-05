@@ -3,6 +3,9 @@
 import argparse
 import csv
 import datetime as dt
+from hashlib import sha256
+import io
+import json
 import re
 import sys
 from decimal import Decimal
@@ -66,12 +69,22 @@ def main():
     parser.add_argument("--event", required=True)
     parser.add_argument("--team", required=True)
     parser.add_argument("--books", required=True, nargs=2, metavar=("BOOK_A", "BOOK_B"))
-    parser.add_argument("--received-at", required=True, help="When your collector had this snapshot.")
+    clock = parser.add_mutually_exclusive_group(required=True)
+    clock.add_argument("--received-at", help="When your collector had this snapshot.")
+    clock.add_argument("--receipt", type=Path, help="Local capture.py receipt for the same CSV.")
     args = parser.parse_args()
     try:
-        with args.csv_file.open(newline="", encoding="utf-8-sig") as source:
-            rows = replay_pair(source, event=args.event, team=args.team, books=args.books,
-                               received_at=args.received_at)
+        raw = args.csv_file.read_bytes()
+        received = args.received_at
+        if args.receipt:
+            receipt = json.loads(args.receipt.read_text(encoding="utf-8"))
+            if (not isinstance(receipt, dict) or receipt.get("format") != "parlay-nba-preview-receipt-v1"
+                    or receipt.get("csv_sha256") != sha256(raw).hexdigest()
+                    or not isinstance(receipt.get("received_utc"), str)):
+                raise ValueError("Use the recorder receipt that matches these CSV bytes.")
+            received = receipt["received_utc"]
+        with io.StringIO(raw.decode("utf-8-sig"), newline="") as source:
+            rows = replay_pair(source, event=args.event, team=args.team, books=args.books, received_at=received)
     except (ValueError, OverflowError, ArithmeticError, OSError, csv.Error) as exc:
         parser.exit(1, f"Cannot export the selected pair: {exc}\n")
     writer = csv.writer(sys.stdout, lineterminator="\n")
