@@ -60,7 +60,9 @@ def clock_label(rows):
         if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})", value):
             return "Market time missing an offset or unreadable"
         try:
-            dt.datetime.fromisoformat(value.replace("Z", "+00:00"))
+            # Validate the calendar fields on Python 3.9, retaining all supplied fraction digits in the export.
+            whole_second = re.sub(r"\.[0-9]+(?=Z|[+-])", "", value)
+            dt.datetime.fromisoformat(whole_second.replace("Z", "+00:00"))
         except ValueError:
             return "Market time unreadable"
     if len(set(values)) != 1:

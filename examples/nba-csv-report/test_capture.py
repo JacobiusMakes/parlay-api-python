@@ -27,7 +27,7 @@ def demo(events):
 
 
 def fixture():
-    book = {"key": "north", "markets": [{"key": "h2h", "last_update": "2026-01-01T00:00:00Z",
+    book = {"key": "north", "markets": [{"key": "h2h", "last_update": "2025-12-31T23:59:59.1230000Z",
             "outcomes": [{"name": "Owls", "price": -110}, {"name": "Foxes", "price": 105}]}]}
     return demo([{"id": "demo-game", "sport_key": "basketball_nba", "home_team": "Owls",
                   "away_team": "Foxes", "bookmakers": [book, {**book, "key": "south"}]}])
@@ -64,6 +64,7 @@ class CaptureTest(unittest.TestCase):
     def test_receipt_rounds_up_and_replays_exact_csv(self):
         folder, receipt = self.capture(fixture())
         self.assertEqual(receipt["exported_rows"], 4)
+        self.assertIn("2025-12-31T23:59:59.1230000Z", (folder / "odds.csv").read_text())
         self.assertEqual(receipt["received_utc"], "2026-01-01T00:00:00.001Z")
         self.assertIn(receipt["received_utc"], (folder / "report.html").read_text())
         replay = self.replay(folder)
