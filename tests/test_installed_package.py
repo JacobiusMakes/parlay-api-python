@@ -28,7 +28,7 @@ class InstalledPackageTests(unittest.TestCase):
             self.assertNotIn(ROOT, Path(module.__file__).resolve().parents)
 
     def test_version_matches_distribution(self):
-        self.assertEqual(parlay_api.__version__, "0.3.5")
+        self.assertEqual(parlay_api.__version__, "0.3.6")
         self.assertEqual(importlib.metadata.version("parlay-api"), parlay_api.__version__)
 
     def test_installed_starter_is_exact_standalone_source(self):

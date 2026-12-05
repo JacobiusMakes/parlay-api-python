@@ -197,6 +197,31 @@ class WorkspaceTests(unittest.TestCase):
         outcomes[1]["name"] = outcomes[0]["name"]
         self.assertEqual(starter.inspect_sample(data)[0], [])
 
+    def test_fractional_quote_clocks_keep_their_source_precision(self):
+        for clock in ("2026-12-05T14:04:00.1Z", "2026-12-05T14:04:00.12+05:30",
+                      "2026-12-05T14:04:00.123456789-03:30"):
+            with self.subTest(clock=clock):
+                data = copy.deepcopy(CAPTURE)
+                book = data["events"][0]["bookmakers"][1]
+                market = book["markets"][0]
+                book["last_update"] = market["last_update"] = clock
+                rows, _ = starter.inspect_sample(data)
+                matching = [r for r in rows if r["bookmaker_key"] == book["key"] and r["market_key"] == market["key"]]
+                self.assertTrue(matching)
+                for row in matching:
+                    self.assertEqual(row["bookmaker_last_update"], clock)
+                    self.assertEqual(row["market_last_update"], clock)
+
+    def test_invalid_offset_minutes_are_reported(self):
+        data = copy.deepcopy(CAPTURE)
+        book = data["events"][0]["bookmakers"][1]
+        book["last_update"] = "2026-12-05T14:04:00+01:60"
+        rows, issues = starter.inspect_sample(data)
+        matching = [r for r in rows if r["bookmaker_key"] == book["key"]]
+        self.assertTrue(matching)
+        self.assertTrue(all(row["bookmaker_last_update"] is None for row in matching))
+        self.assertIn("invalid_timestamp", [issue["code"] for issue in issues])
+
     def test_missing_or_invalid_timestamps_are_never_filled(self):
         data = copy.deepcopy(CAPTURE)
         event = data["events"][0]

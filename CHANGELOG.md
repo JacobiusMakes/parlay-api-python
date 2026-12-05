@@ -2,6 +2,12 @@
 
 Using the [0.3.3 package on PyPI](https://pypi.org/project/parlay-api/0.3.3/)? [Run its price converters in Jupyter](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlay-api-python%2Fmain%2Fexamples%2Fprice-pair.ipynb) with two fictional basketball quotes. Change the away price from +110 to −110 to see why the modeled surplus disappears. The notebook needs no account or API key.
 
+## 0.3.6 - 2026-12-05
+
+- Preserve fractional-second quote clocks on Python 3.9. For example, `14:04:00.12Z` retains both digits in the CSV. Empty and invalid clock fields still produce empty cells.
+- Report timestamps with invalid offset minutes, such as `+01:60`, through the existing timestamp diagnostic.
+- Link the packaged quickstart to the same runnable examples readers can open on GitHub.
+
 ## 0.3.5 - 2026-12-01
 
 - Handle nested service errors on authenticated requests. Monthly credit exhaustion
