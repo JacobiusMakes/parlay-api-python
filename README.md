@@ -7,7 +7,7 @@ no runtime dependencies and includes a one-request odds-to-CSV starter.
 
 To try the comparison before installing Python, [open the basketball quickstart in Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/01-quickstart.ipynb) and choose **Run all**. Two fictional bookmakers quote the Comets and Owls. The notebook shows which book offers the higher payout for each team. The default exercise makes no API calls.
 
-En español, [prueba el ejemplo de cuotas de la NBA en Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/primera-consulta-nba.ipynb) para convertir dos precios ficticios en una tabla de pandas.
+En español, [prueba el ejemplo de cuotas de la NBA en Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/primera-consulta-nba.ipynb) para convertir dos precios ficticios en una tabla de pandas. Si trabajas con fútbol, [evalúa un pronóstico 1X2 en los 380 partidos de La Liga 2024/25](https://jacobiusmakes.github.io/parlayapi-notebooks/es/laliga-1x2/).
 
 Install the 0.3.6 wheel for Python 3.9 or later, then make one public NBA request.
 The CSV keeps the source's fractional-second precision in the bookmaker and market
