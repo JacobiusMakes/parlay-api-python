@@ -5,6 +5,7 @@ on:
       - 'examples/arb_finder.py'
       - 'examples/ev_scanner.py'
       - 'examples/price-pair.ipynb'
+      - 'examples/finals-forecast.ipynb'
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
       - 'examples/websocket_stream.py'
@@ -23,7 +24,9 @@ on:
       - 'examples/arb_finder.py'
       - 'examples/ev_scanner.py'
       - 'examples/price-pair.ipynb'
+      - 'examples/finals-forecast.ipynb'
       - 'tests/test_price_pair.py'
+      - 'tests/test_finals_forecast.py'
       - 'tests/test_prop_comparison.py'
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
@@ -56,6 +59,7 @@ jobs:
         run: |
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
           python "$GITHUB_WORKSPACE/tests/test_price_pair.py"
+          python "$GITHUB_WORKSPACE/tests/test_finals_forecast.py"
           python "$GITHUB_WORKSPACE/tests/test_prop_comparison.py"
           python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py" "$GITHUB_WORKSPACE/tests/test_migration_example.py"
       - name: Check the saved final-score reader
