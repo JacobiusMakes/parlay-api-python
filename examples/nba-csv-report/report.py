@@ -90,13 +90,15 @@ caption{padding:0 0 .6rem}th,td{text-align:left;vertical-align:top;border-bottom
 """
 
 
-def render(file, example=False):
+def render(file, example=False, received_utc=None):
     events, groups = load_rows(file)
     parts = ['<!doctype html><html lang="en"><head><meta charset="utf-8">',
              '<meta name="viewport" content="width=device-width,initial-scale=1">',
              '<title>NBA moneyline CSV report</title><style>' + STYLE + '</style></head><body><main>',
              '<h1>NBA moneyline report</h1>',
              '<p>American prices from the supplied CSV, grouped by event and bookmaker. The clock comes from the market’s update field.</p>']
+    if received_utc is not None:
+        parts.append(f'<p>Local collector received this response by <time>{escape(received_utc)}</time>.</p>')
     if example:
         parts.append('<p><strong>Fictional example.</strong> The teams, bookmakers and prices below are for rehearsal.</p>')
     for event, keys in itertools.groupby(sorted(groups), key=lambda key: key[0]):
