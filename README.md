@@ -3,6 +3,12 @@
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
+## Does your game have two usable quotes?
+
+[Check DraftKings and FanDuel in your browser](https://jacobiusmakes.github.io/parlayapi-collections/two-books/). Choose **Check the NBA sample** for one public request. Each game stays visible even when a book is missing. Compare the away and home prices in that order, then check the two market timestamps.
+
+The preview covers up to five games. If your game is missing, its coverage is still unknown. To test a specific fixture, [create a ParlayAPI account](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=python_two_books&utm_content=fixture) and check [access and request costs](https://parlay-api.com/pricing). You can run the CSV example below without signing up.
+
 ## Get your first CSV without a key
 
 To try the comparison before installing Python, [open the basketball quickstart in Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/01-quickstart.ipynb) and choose **Run all**. Two fictional bookmakers quote the Comets and Owls. The notebook shows which book offers the higher payout for each team. The default exercise makes no API calls.
