@@ -5,9 +5,37 @@ no runtime dependencies and includes a one-request odds-to-CSV starter.
 
 ## Does your game have two usable quotes?
 
-[Check DraftKings and FanDuel in your browser](https://jacobiusmakes.github.io/parlayapi-collections/two-books/). Choose **Check the NBA sample** for one public request. Each game stays visible even when a book is missing. Compare the away and home prices in that order, then check the two market timestamps.
+[Check DraftKings and FanDuel in your browser](https://jacobiusmakes.github.io/parlayapi-collections/two-books/). Choose **Check the NBA sample** for one public request. In one five-game response, only three games listed both books. An inner join on game ID would have hidden the other two.
 
-The preview covers up to five games. If your game is missing, its coverage is still unknown. To test a specific fixture, [create a ParlayAPI account](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=python_two_books&utm_content=fixture) and check [access and request costs](https://parlay-api.com/pricing). You can run the CSV example below without signing up.
+Compare the away and home prices and the two market timestamps. A missing book only tells you about this response. The preview returns up to five games and can change on the next request.
+
+<details>
+<summary>Find the missing books in Python using the same response</summary>
+
+Choose **Save this sample as board.json**. Run this code in the folder containing the file. It uses Python's standard library and makes no network requests.
+
+```python
+import json
+from pathlib import Path
+
+board = json.loads(Path("board.json").read_text(encoding="utf-8"))
+games = board["events"]
+if board["sport_key"] != "basketball_nba" or not isinstance(games, list):
+    raise ValueError("Choose the NBA sample and save it again.")
+
+print(f"{len(games)} games in this response")
+for game in games:
+    books = {book["key"] for book in game["bookmakers"]}
+    missing = {"draftkings", "fanduel"} - books
+    status = "missing " + ", ".join(sorted(missing)) if missing else "both listed"
+    print(game["id"], game["away_team"], "at", game["home_team"], status)
+```
+
+This checks bookmaker keys only. A listed book can still lack a team price or market timestamp. Match by game ID when comparing files. The browser puts complete comparisons first, while the download keeps the original order.
+
+</details>
+
+Need to check a specific game? [Get a free key and start an NBA moneyline project](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%23project&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_two_books&utm_content=fixture_nba_project). Review [access and request costs](https://parlay-api.com/pricing) before a keyed request. The CSV example below works without an account.
 
 ## Get your first CSV without a key
 
