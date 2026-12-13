@@ -119,10 +119,17 @@ Boston lost Game 4 by 38. How much better would a forecast look if you let the m
 
 ## Compare an existing odds integration
 
+Moving from The Odds API? Start with the market your code consumes.
+
 [Run the local migration check](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/odds-migration) against two saved NBA
 moneyline responses. It checks the request filters, event identity, bookmaker,
 outcome prices and timestamps your application requires. The fictional example
 runs with Python alone. Try an empty board or an HTTP 403 to see which check fails.
+
+For full-game spreads and totals, [try a five-point finish](https://jacobiusmakes.github.io/parlayapi-collections/same-line/).
+Both fictional feeds quote 1.91. Austin covers -4.5 and misses -5.5.
+The browser checker reads two NBA response arrays with decimal prices.
+The Python example above reads a single packet with American moneylines.
 
 ## Plan a request schedule before polling
 
@@ -229,7 +236,7 @@ The client includes sports, odds, events, scores, historical odds, player props,
 futures, usage and other endpoint methods. Check [current API documentation](https://parlay-api.com/docs)
 for parameters, plan requirements and coverage. If migrating from another API,
 verify your actual request and response handling against
-[the migration guide](https://parlay-api.com/from-toa); endpoint similarities do
+[the migration guide](https://parlay-api.com/migrate-from-the-odds-api); endpoint similarities do
 not establish identical coverage or behavior.
 
 ```python

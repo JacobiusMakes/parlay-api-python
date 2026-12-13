@@ -16,6 +16,22 @@ and −125 in the second. The fixture has different event IDs in the two feeds.
 A consumer joining by raw ID would need a mapping even for this example.
 Different observation times can also produce different prices.
 
+## Match the request before spending credits
+
+In the [ParlayAPI request builder](https://parlay-api.com/migrate-from-the-odds-api#request-builder), select **NBA**, **Moneyline (h2h)**, **US** and **American**. Clear **Include games already in progress**. The builder lets you check the command before sending anything.
+
+Compare its path and query against this example.
+
+```text
+/v1/sports/basketball_nba/odds?regions=us&markets=h2h&oddsFormat=american
+```
+
+Try a dry run. In a private copy of the fictional packet, add `"include_live": "true"` to `candidate.request.query`. Run the checker on that copy. Even with the same prices it reports a filter mismatch. Keep the original query in a real capture so you can spot that difference.
+
+If you need your own capture, [create a free account and return to the builder](https://parlay-api.com/signup?next=%2Fmigrate-from-the-odds-api%23request-builder&utm_source=python_sdk&utm_medium=example&utm_campaign=python_odds_migration&utm_content=nba_builder). Recheck the settings above and [review request costs](https://parlay-api.com/tools/cost-calculator) before a keyed call. With `curl -i`, separate the HTTP status and JSON body. Leave headers and credentials out of the packet.
+
+**Comparing spreads or totals?** [Try the browser checker](https://jacobiusmakes.github.io/parlayapi-collections/same-line/) with its fictional five-point finish. It accepts two full-game NBA response arrays in decimal format. Keep those files separate from this American moneyline example.
+
 ## Use your own captures
 
 1. Copy the example JSON into a private working directory. Fill in the teams
