@@ -75,3 +75,38 @@ check and `2` for an unreadable or malformed packet.
 For the endpoint contract and migration costs, consult
 [The Odds API v4 guide](https://the-odds-api.com/liveapi/guides/v4/) and
 [the ParlayAPI migration comparison](https://parlay-api.com/compare/the-odds-api).
+
+## Compare cost at five deadlines
+
+Which feed gives you more usable checks for your budget? The cheaper subscription can cost more per result when the quote is missing or too old. Try this fictional trial before collecting data. Both commands use local files and Python 3.9 or later. Use a new filename if you already have a file called trial.json.
+
+~~~sh
+python3 examples/odds-migration/trial.py --example > trial.json
+python3 examples/odds-migration/trial.py --input trial.json
+~~~
+
+The same NBA game, sportsbook and two moneyline sides must be available at each deadline. Here the analyst checks once a minute from 00:55 through 00:59 UTC. A market update is usable for up to 60 seconds. The game starts at 01:00 UTC.
+
+| Fictional monthly fee | Usable checks | What failed | Projected cost per 1,000 usable checks |
+| --- | ---: | --- | ---: |
+| $20 | 2 of 5 | Three old markets | $4.63 |
+| $30 | 4 of 5 | One HTTP 403 | $3.47 |
+
+Both feeds pass at 00:55 and 00:58. Only the second passes at 00:56 and 00:59. Neither passes at 00:57. These are invented prices and outcomes for the two roles. They say nothing about either vendor’s rates or performance.
+
+**Change the decision.** Set `max_age_seconds` to 120 in trial.json and rerun the second command. The first feed now passes four times. Its projected cost falls to $2.31 per thousand. The second still fails at 00:57 because the refusal arrived before that check. Pick an age limit your application can actually use.
+
+### Run your own comparison
+
+1. [Compare monthly plans for the same schedule](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/). Verify both plans allow the intended use and cover the whole workload. Include other calls, retries and taxes in your budget where applicable. The trial assumes 10,800 scheduled checks per month, equivalent to once per minute for six hours on 30 days. A check is a decision your application makes. It need not trigger a network request.
+2. If you need a candidate feed, [open an NBA moneyline project with a free account](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%26live%3D0%23project&utm_source=python_sdk&utm_medium=migration_guide&utm_campaign=python_feed_trial&utm_content=nba_checks). Review [coverage, access and credit costs](https://parlay-api.com/pricing) before making any keyed requests. Both trial commands work without signup.
+3. Use authorized captures for one fixture, one bookmaker and one pregame window. Keep `require_market_clock` true. In each feed’s `responses` array, give every complete response a timezone-aware `received_at` from your collector and its corresponding `capture` object from the example above. Keep non-200 responses. Leave the array empty if nothing arrived. Remove credentials, headers and customer information. Never commit your local file.
+4. Set the first decision time with its timezone. Enter whole numbers for `checks` (1 to 100,000), `interval_seconds` (1 to 86,400), `max_age_seconds` (0 to 86,400), `monthly_checks` (1 to one billion) and each fee in US cents (0 to ten billion). Every decision must precede scheduled start.
+
+### Read the result
+
+At each deadline, the latest response received at or before it wins. Tied receipts on one feed are ambiguous and stop the trial. A later error, missing selection or malformed quote supersedes any earlier good price. A quote may serve multiple decisions until it ages out. The comparison uses the market clock, never the bookmaker clock. An update dated after receipt fails that check. A missing response, timeout with no receipt or silence cannot create a new observation.
+
+Read `by_deadline` in schedule order. A failed capture can be diagnosed with the single-packet command above. The projected cost equals 1,000 times the monthly fee divided by monthly decisions times the observed usable fraction, with the full product in the denominator. When no check passes, cost is unknown and the report prints `null`. A missing or malformed trial file exits with code 2. A completed report exits with code 0 even when neither feed passes.
+
+Repeat this on representative games and days. Collector clock errors, unusual slates, partial logs and very small samples can change the comparison. These checks cannot establish supplier latency, actual customer debits or future availability.
