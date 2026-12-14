@@ -131,6 +131,10 @@ Both fictional feeds quote 1.91. Austin covers -4.5 and misses -5.5.
 The browser checker reads two NBA response arrays with decimal prices.
 The Python example above reads a single packet with American moneylines.
 
+**Which feed costs less per usable quote?** [Replay five deadlines in Python](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/odds-migration#compare-cost-at-five-deadlines).
+In this fictional example a $20 feed costs more per usable check than a $30 feed.
+Change the age limit from 60 to 120 seconds and the result reverses. No key needed.
+
 ## Plan a request schedule before polling
 
 Use the free [API workload planner](https://parlay-api.com/tools/api-workload?utm_source=github&utm_medium=sdk_readme&utm_campaign=parlay-api-python)

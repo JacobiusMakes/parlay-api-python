@@ -106,3 +106,114 @@ def test_optional_market_clock_stays_missing(tmp_path, packet):
 def test_malformed_packet(tmp_path, bad_input):
     result = run_cli(tmp_path, bad_input)
     assert result.returncode == 2 and result.stderr and not result.stdout
+
+
+def run_trial(tmp_path, payload=None):
+    args = [sys.executable, "-B", str(EXAMPLE / "trial.py")]
+    if payload is None:
+        args.append("--example")
+    else:
+        f = tmp_path / "local-trial.json"
+        f.write_text(payload if isinstance(payload, str) else json.dumps(payload), encoding="utf-8")
+        args += ["--input", str(f)]
+    return subprocess.run(args, cwd=tmp_path, text=True, capture_output=True, check=False)
+
+
+@pytest.fixture
+def trial_data(tmp_path):
+    made = run_trial(tmp_path)
+    assert made.returncode == 0 and not made.stderr
+    return json.loads(made.stdout)
+
+
+def score(tmp_path, trial_data):
+    result = run_trial(tmp_path, trial_data)
+    assert result.returncode == 0 and not result.stderr
+    return json.loads(result.stdout)
+
+
+def test_trial_includes_misses_and_cost(tmp_path, trial_data):
+    r = score(tmp_path, trial_data)
+    assert r["scheduled_checks"] == 5 and r["monthly_checks"] == 10800
+    assert r["previous"]["counts"] == {"usable": 2, "market_too_old": 3}
+    assert r["candidate"]["counts"] == {"usable": 4, "http_error": 1}
+    assert r["previous"]["projected_usd_per_1000_usable_checks"] == "4.63"
+    assert r["candidate"]["projected_usd_per_1000_usable_checks"] == "3.47"
+    assert r["paired_checks"] == {"both": 2, "neither": 1, "candidate_only": 2, "previous_only": 0}
+
+
+def test_trial_late_update_and_age_limit(tmp_path, trial_data):
+    trial_data["checks"] = 1
+    rows = trial_data["candidate"]["responses"]
+    rows.reverse()
+    rows[-1]["received_at"] = "2026-11-16T19:55:00.000001-05:00"
+    assert score(tmp_path, trial_data)["candidate"]["counts"] == {"no_response_yet": 1}
+    rows[-1]["received_at"] = "2026-11-16T19:55:00-05:00"
+    market = rows[-1]["capture"]["body"][0]["bookmakers"][0]["markets"][0]
+    market["last_update"] = "2026-11-17T00:54:00Z"
+    assert score(tmp_path, trial_data)["candidate"]["counts"] == {"usable": 1}
+    market["last_update"] = "2026-11-17T00:53:59.999999Z"
+    assert score(tmp_path, trial_data)["candidate"]["counts"] == {"market_too_old": 1}
+    market["last_update"] = "2026-11-17T00:55:00.000001Z"
+    assert score(tmp_path, trial_data)["candidate"]["counts"] == {"market_clock_after_receipt": 1}
+
+
+def test_trial_no_fallback_and_no_usable_rows(tmp_path, trial_data):
+    trial_data["previous"]["responses"] = []
+    trial_data["max_age_seconds"] = 900
+    r = score(tmp_path, trial_data)
+    assert r["previous"]["projected_usd_per_1000_usable_checks"] is None
+    assert r["previous"]["counts"] == {"no_response_yet": 5}
+    assert r["candidate"]["by_deadline"][2] == "http_error"
+    assert r["paired_checks"]["neither"] == 1
+    trial_data["candidate"]["monthly_fee_usd_cents"] = 0
+    assert score(tmp_path, trial_data)["candidate"]["projected_usd_per_1000_usable_checks"] == "0.00"
+
+
+@pytest.mark.parametrize("fault", ["book", "sport", "clock", "outcome", "filters"])
+def test_trial_failed_check_keeps_deadline(tmp_path, trial_data, fault):
+    capture = trial_data["candidate"]["responses"][0]["capture"]
+    event = capture["body"][0]
+    book = event["bookmakers"][0]
+    if fault == "book":
+        book["key"] = "different"
+    if fault == "sport":
+        event["sport_key"] = "icehockey_nhl"
+    if fault == "clock":
+        del book["markets"][0]["last_update"]
+    if fault == "outcome":
+        book["markets"][0]["outcomes"].pop()
+    if fault == "filters":
+        capture["request"]["query"]["markets"] = "spreads"
+    r = score(tmp_path, trial_data)
+    assert r["candidate"]["by_deadline"][0] == "failed_capture_checks"
+    assert r["paired_checks"]["previous_only"] == 1
+    assert sum(r["paired_checks"].values()) == 5
+
+
+@pytest.mark.parametrize("key,value", [
+    ("first_decision", "2026-11-17T00:56:00Z"),
+    ("first_decision", "2026-11-17T00:55:00"),
+    ("checks", True), ("checks", 0), ("monthly_checks", 0), ("interval_seconds", -1),
+    ("max_age_seconds", 60.5),
+])
+def test_trial_bad_schedule(tmp_path, trial_data, key, value):
+    trial_data[key] = value
+    result = run_trial(tmp_path, trial_data)
+    assert result.returncode == 2 and not result.stdout
+
+
+def test_trial_ambiguous_inputs_and_privacy(tmp_path, trial_data):
+    rows = trial_data["previous"]["responses"]
+    rows[-1]["received_at"] = "2026-11-16T19:54:55-05:00"
+    assert run_trial(tmp_path, trial_data).returncode == 2
+    rows.pop()
+    trial_data["previous"]["monthly_fee_usd_cents"] = -1
+    assert run_trial(tmp_path, trial_data).returncode == 2
+    trial_data["previous"]["monthly_fee_usd_cents"] = 123
+    text = json.dumps(trial_data)
+    for bad in ['{"checks":7,' + text[1:], '{"Authorization":"private-example",' + text[1:],
+                text.replace('"checks": 5', '"checks": NaN')]:
+        result = run_trial(tmp_path, bad)
+        assert result.returncode == 2 and not result.stdout
+        assert "private-example" not in result.stderr and "Traceback" not in result.stderr
