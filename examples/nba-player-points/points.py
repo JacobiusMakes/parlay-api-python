@@ -1,4 +1,4 @@
-"""Compare two NBA player-points pages locally. Only 'save --spend-3' uses the API."""
+"""Check one NBA player-points page or compare two locally. Only 'save --spend-3' uses the API."""
 import argparse
 from collections import Counter
 from datetime import date, datetime
@@ -105,6 +105,26 @@ def quotes(rows):
     return {k: v for k, v in by_side.items() if counts[k[0]] == 1}
 
 
+def inspect_page_prices(rows, player):
+    """Use the same usable sides as compare, without opening a connection."""
+    if player is not None and not text(player):
+        sys.exit("Supply part of the player's name or omit --player.")
+    selected = 0
+    for (rung, side), (price, clock, _) in sorted(quotes(rows).items()):
+        event, day, home, away, book, name, _, _, line = rung
+        if player and player.strip().casefold() not in name.casefold():
+            continue
+        selected += 1
+        print(f"{day} | {away} at {home} ({event}) | {book} | "
+              f"{name} {side} {line:g} points | {price:+d} | updated {clock.isoformat()}")
+    if not selected:
+        print("No matching usable full-game prices on this page.")
+        print("Check the player, filters and coverage before spending more credits.")
+        return
+    print(f"Usable sides shown: {selected}. A single page cannot show a price change.")
+    print("Keep this file. Check tipoff and credits before another request.")
+
+
 def compare(first, second):
     a, b = quotes(first), quotes(second)
     changes = []
@@ -176,6 +196,11 @@ def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = p.add_subparsers(dest="cmd", required=True)
     commands.add_parser("demo", help="Fictional example, no key or credits")
+    inspect_page = commands.add_parser("inspect", help="Read one saved page offline", allow_abbrev=False)
+    source = inspect_page.add_mutually_exclusive_group(required=True)
+    source.add_argument("file", nargs="?", type=Path)
+    source.add_argument("--example", action="store_true", help="Use the fictional first page")
+    inspect_page.add_argument("--player", help="Show partial name matches from this file")
     c = commands.add_parser("compare", help="Compare two saved JSON arrays offline")
     c.add_argument("earlier", type=Path)
     c.add_argument("later", type=Path)
@@ -189,6 +214,14 @@ def main(argv=None):
     try:
         if args.cmd == "save":
             save(args.file, args.book, args.player)
+            return
+        if args.cmd == "inspect":
+            if args.example:
+                print("Fictional first page.")
+                rows = demo()[0]
+            else:
+                rows = read(args.file)
+            inspect_page_prices(rows, args.player)
             return
         if args.cmd == "demo":
             print("Fictional NBA example. The extra 23.5 line is a different selection.")
@@ -209,6 +242,8 @@ def main(argv=None):
     except (ValueError, OSError, OverflowError, RecursionError, http.client.HTTPException):
         if args.cmd == "save":
             sys.exit("Capture failed. Discard any partial file and check usage before retrying.")
+        if args.cmd == "inspect":
+            sys.exit("Check the file. Expected one ungrouped NBA player points JSON array.")
         sys.exit("Check both files. Expected two ungrouped NBA points JSON arrays.")
 
 

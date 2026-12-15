@@ -60,6 +60,38 @@ Ari's **over 22.5** had two different prices. The under stayed at −115.
 The second file also has **over 23.5** at +110. Comparing that price with −105
 would mix two different bets. The demo and the file comparison both work offline.
 
+### Check one saved page before another request
+
+Do you already have a price for the player you want? Use [points.py](points.py)
+to check the first page in your terminal. No key or API request is needed.
+
+```sh
+python3 points.py inspect --example --player Vale
+```
+
+In this fictional first page, Ari Vale has **Over 22.5 at −105** and
+**Under 22.5 at −115**. Both report a December 17 update for a December 18
+game. The update is the time on the saved row. Check the tipoff separately.
+
+For a real file, save the ungrouped NBA player points response body without
+headers. Keep it private. Start with all usable prices or filter by partial name.
+
+```sh
+python3 points.py inspect before.json
+python3 points.py inspect before.json --player "Player Name"
+```
+
+Replace `Player Name` with part of the player's name. Check the game ID,
+book, player, line and side. If a price is missing, check your filters and
+coverage before spending more. A single page can be incomplete. It can't
+show whether the price moved.
+
+Want to come back before the game? [Open the first-file check](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/#compare),
+choose the earlier file and select a price. Under **Plan a second check before
+tipoff**, pick a time and import the optional calendar file. You'll get a link
+back to the comparison. You'll need your saved file again. No request runs
+on a schedule.
+
 ### Take the result into a spreadsheet
 
 [Open the browser comparison](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and choose **Try the example**.
@@ -106,7 +138,8 @@ to narrow both requests to the same partial name.
 python3 points.py save before.json --book fanduel --spend-3
 ```
 
-Check that the page has your game, player, line and at least one price.
+Run `python3 points.py inspect before.json` on the file you just saved.
+Check for your game, player, line, side and price before another request.
 If it is empty or the request fails, stop. Check usage and remove any empty or
 partial file before deciding what to do next. A failure can happen after a debit.
 
