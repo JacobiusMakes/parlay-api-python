@@ -220,6 +220,23 @@ class PlayerPointSnapshots(unittest.TestCase):
         for price in (None, False, -1, 2.1, "-110", 103.5):
             self.assertEqual(compare([self.first], [dict(self.later, over_price=price)]), ([], 1))
 
+    def test_valid_date_and_reported_clock_required(self):
+        decode = self.fn["decode"]
+        compare = self.fn["compare"]
+        for day in ("2026-02-30", "20261218", "2026-W51-5", "unknown"):
+            with self.subTest(day=day), self.assertRaises(ValueError):
+                decode(json.dumps([dict(self.first, game_date=day)]).encode())
+        for value in ("2026-12-18T16:00:00+00:61", "2026-12-18T16:00:00+01:60",
+                      "2026-02-30T00:00:00Z", "2026-12-18T24:00:00Z",
+                      "2026-12-18T16:00:00.1234567Z"):
+            with self.subTest(value=value):
+                self.assertEqual(compare([self.first], [dict(self.later, last_update=value)]), ([], 0))
+        for value in ("2026-12-17T10:00:00.1-05:00", "2026-12-17T15:00:00.000001Z",
+                      "2026-12-17T16:00:00.12345+01:00"):
+            with self.subTest(value=value):
+                changes, same = compare([self.first], [dict(self.later, last_update=value)])
+                self.assertEqual((len(changes), same), (1, 1))
+
     def test_bad_inputs_rejected(self):
         decode = self.fn["decode"]
         for value in (None, {"error": "stop"}, {"props": [self.first]}, [None], [{}],
