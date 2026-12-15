@@ -53,6 +53,8 @@ For HTTP 429, wait for the shared limit to reset before trying again.
 [Start an NBA moneyline project with a free account](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%23project&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_no_key&utm_content=nba_market_times)
 when you need to choose your own filters. Check your plan and credit cost before sending a keyed request.
 
+Checking one event at a time? [Put a daily limit on your Python loop](examples/event-budget/) before you repeat it.
+
 ## Does your game have two usable quotes?
 
 [Check DraftKings and FanDuel in your browser](https://jacobiusmakes.github.io/parlayapi-collections/two-books/). Choose **Check the NBA sample** for one public request. In one five-game response, only three games listed both books. An inner join on game ID would have hidden the other two.
@@ -186,6 +188,11 @@ In this fictional example a $20 feed costs more per usable check than a $30 feed
 Change the age limit from 60 to 120 seconds and the result reverses. No key needed.
 
 ## Plan a request schedule before polling
+
+**Eight games can use 1,024 credits in 16 passes** at four billable markets
+and two regions per game. [Run a daily limit in Python](examples/event-budget/)
+to see a seven-day plan stop a third pass before it sends anything. The
+offline example remembers how many passes you used across restarts.
 
 Use the free [API workload planner](https://parlay-api.com/tools/api-workload?utm_source=github&utm_medium=sdk_readme&utm_campaign=parlay-api-python)
 to write down your active window, refresh interval, separately polled sports,
