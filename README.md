@@ -3,6 +3,51 @@
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
+## Test NBA odds in Python without an API key
+
+Run this in Python 3.9+ before installing the SDK or creating an account.
+ParlayAPI’s free [NBA odds endpoint](https://parlay-api.com/v1/try/basketball_nba/odds)
+returns up to five games with US moneylines in American odds. This example prints the first matchup, then each
+sportsbook’s market time and reported team prices for the moneyline (`h2h`).
+
+```python
+import json
+from urllib.request import urlopen
+
+url = "https://parlay-api.com/v1/try/basketball_nba/odds"
+with urlopen(url, timeout=10) as response:
+    board = json.load(response)
+
+games = board["events"]
+if board["sport_key"] != "basketball_nba" or not isinstance(games, list):
+    raise ValueError("Expected an NBA events list")
+count = board["events_returned"]
+if type(count) is not int or count != len(games):
+    raise ValueError("Event count mismatch")
+
+print("Games in this sample", len(games))
+for game in games[:1]:
+    if game.get("sport_key") != "basketball_nba":
+        raise ValueError("Unexpected sport")
+    print(game["away_team"], "at", game["home_team"], game["commence_time"])
+    for book in game["bookmakers"]:
+        for market in book["markets"]:
+            if market["key"] == "h2h":
+                print(book["key"], market.get("last_update") or "time unknown")
+                for side in market["outcomes"]:
+                    print(" ", side["name"], side["price"])
+```
+
+Compare the times beside two sportsbooks. They can differ even in one response.
+The game time is the scheduled start. A market time describes that market’s
+last update and cannot tell you whether a price is still available.
+
+A zero count describes only this response. Network and HTTP errors stop the script.
+For HTTP 429, wait for the shared limit to reset before trying again.
+
+[Start an NBA moneyline project with a free account](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%23project&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_no_key&utm_content=nba_market_times)
+when you need to choose your own filters. Check your plan and credit cost before sending a keyed request.
+
 ## Does your game have two usable quotes?
 
 [Check DraftKings and FanDuel in your browser](https://jacobiusmakes.github.io/parlayapi-collections/two-books/). Choose **Check the NBA sample** for one public request. In one five-game response, only three games listed both books. An inner join on game ID would have hidden the other two.
