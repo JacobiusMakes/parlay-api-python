@@ -18,7 +18,30 @@ Two single-page checks each day for 30 days would use **180 credits**. Try the f
 python3 check.py --checks 360 --days 1
 ```
 
-That schedule would use **1,080 credits**, more than the free plan's 1,000 monthly credits. The script calculates the total locally. It never schedules any calls. Use `--pages 2` if each check needs two pages. Count other activity and any billable retries separately.
+### How many NBA props checks fit in a month?
+
+**One six-hour window at one check per minute costs 1,080 credits.** That's 360 single-page checks at three credits each. If you have all 1,000 free credits left, try checking every two minutes in the first hour and every minute for the next five. You get 30 + 300 checks for **990 credits**, with 10 left.
+
+```sh
+python3 check.py --checks 330 --days 1
+```
+
+Need every minute for all six hours? Here's how many credits to budget for one page per check within one billing month.
+
+| Six-hour windows | Single-page checks | Credits | Smallest allowance that fits |
+| --- | ---: | ---: | --- |
+| 1 night | 360 | 1,080 | Starter |
+| 10 nights | 3,600 | 10,800 | [Starter monthly signup](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_props_schedule&utm_content=ten_nights_monthly_starter) |
+| 30 nights | 10,800 | 32,400 | [Pro monthly signup](https://parlay-api.com/signup?tier=pro&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_props_schedule&utm_content=thirty_nights_monthly_pro) |
+
+```sh
+python3 check.py --checks 360 --days 10
+python3 check.py --checks 360 --days 30
+```
+
+These commands only calculate totals. They never schedule requests. Use `--pages 2` if each check needs two pages. Include other activity and billable retries. Checking more often can return the same price.
+
+[Compare two schedules without a key](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/) or [review current prices and access](https://parlay-api.com/pricing). The table uses full monthly allowances as of December 15, 2026. Check the market below before choosing a plan.
 
 ## 2. Check the market once
 

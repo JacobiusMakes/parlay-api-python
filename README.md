@@ -4,7 +4,8 @@ Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
 Looking for **NBA player props**? [Check player points by sportsbook in Python](examples/nba-player-points/).
-Estimate the cost offline or check recent row counts once with a free key for zero credits.
+[Fit six hours of checks into 1,000 credits](examples/nba-player-points/#how-many-nba-props-checks-fit-in-a-month)
+or check recent row counts once with a free key for zero credits.
 [Check one saved page offline](examples/nba-player-points/#check-one-saved-page-before-another-request)
 to find a player's line, price and reported update time.
 [Compare two saved player points prices](examples/nba-player-points/#compare-two-nba-player-points-prices)
@@ -54,6 +55,10 @@ For HTTP 429, wait for the shared limit to reset before trying again.
 
 [Start an NBA moneyline project with a free account](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%23project&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_no_key&utm_content=nba_market_times)
 when you need to choose your own filters. Check your plan and credit cost before sending a keyed request.
+
+Updating a scoreboard? One US NBA moneyline request per minute for six hours a night
+over 30 nights adds up to 10,800 requests. [Compare monthly costs for that schedule](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/)
+or change the interval to see when the free allowance fits. This counts one league request per refresh.
 
 Checking one event at a time? [Put a daily limit on your Python loop](examples/event-budget/) before you repeat it.
 
