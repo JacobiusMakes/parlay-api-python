@@ -1,11 +1,12 @@
 """Compare two NBA player-points pages locally. Only 'save --spend-3' uses the API."""
 import argparse
 from collections import Counter
-from datetime import datetime
+from datetime import date, datetime
 import http.client
 import json
 import math
 import os
+import re
 from pathlib import Path
 import sys
 from urllib.parse import urlencode
@@ -45,12 +46,29 @@ def decode(raw, book=None):
                 or not all(text(row.get(k)) for k in IDENTITY)
                 or "over_price" not in row or "under_price" not in row):
             raise ValueError
+        day = row["game_date"]
+        if date.fromisoformat(day).isoformat() != day:
+            raise ValueError
     return page
 
 
 def read(path):
     with path.open("rb") as f:
         return decode(f.read(LIMIT + 1))
+
+
+def reported_time(value):
+    # Validate offset minutes before fromisoformat can silently normalize them.
+    match = re.fullmatch(
+        r"([0-9]{4}-[0-9]{2}-[0-9]{2}T(?:[01][0-9]|2[0-3]):[0-5][0-9]:[0-5][0-9])"
+        r"(?:\.([0-9]{1,6}))?(Z|[+-](?:[01][0-9]|2[0-3]):[0-5][0-9])", value,
+    )
+    if not match:
+        raise ValueError
+    base, fraction, zone = match.groups()
+    # Python 3.9 requires three or six fractional digits and a numeric offset.
+    suffix = "+00:00" if zone == "Z" else zone
+    return datetime.fromisoformat(base + "." + (fraction or "").ljust(6, "0") + suffix)
 
 
 def quotes(rows):
@@ -70,7 +88,7 @@ def quotes(rows):
                 or "T" not in row["last_update"]):
             continue
         try:
-            clock = datetime.fromisoformat(row["last_update"].replace("Z", "+00:00"))
+            clock = reported_time(row["last_update"])
         except ValueError:
             continue
         if clock.tzinfo is None:

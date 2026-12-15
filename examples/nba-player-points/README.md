@@ -60,6 +60,14 @@ Ari's **over 22.5** had two different prices. The under stayed at −115.
 The second file also has **over 23.5** at +110. Comparing that price with −105
 would mix two different bets. The demo and the file comparison both work offline.
 
+### Take the result into a spreadsheet
+
+[Open the browser comparison](https://jacobiusmakes.github.io/parlayapi-sheets/nba-prop-movement/) and choose **Try the example**.
+The CSV contains both sides at 22.5, with the two reported times and prices.
+The new 23.5 line has no match. You can also select your own two saved
+response bodies. The browser reads them locally without a key or another
+API request. Keep downloaded files private.
+
 ### Use your own two saved pages
 
 If you already have two successful, ungrouped JSON response arrays, skip the paid steps.
@@ -74,6 +82,9 @@ or DraftKings. It matches the canonical event, date, teams, book, exact player
 name, market, period, side and whole or half-point line. When a side has a
 selection ID, both files must have the same one. Without an ID, a match relies
 on the other fields. Check for players who share a name.
+
+Use game dates in `YYYY-MM-DD` format. An invalid game date stops the import.
+A usable update time includes the seconds and a UTC offset or `Z`.
 
 Duplicate lines at the same book, missing prices, older updates and conflicting prices
 with the same update time are skipped. The result only describes the two pages.
