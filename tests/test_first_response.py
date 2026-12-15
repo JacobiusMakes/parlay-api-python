@@ -116,3 +116,65 @@ class PublicNBAReadmeTests(unittest.TestCase):
             with self.subTest(error=error), self.assertRaises(type(error)):
                 self.run_example(error)
             self.assertEqual(self.output, "")
+
+
+class PointsExample(unittest.TestCase):
+    """Run the linked example with only a local HTTP fixture."""
+
+    @classmethod
+    def setUpClass(cls):
+        import runpy
+        from pathlib import Path
+
+        root = Path(__file__).resolve().parents[1]
+        cls.run_example = staticmethod(runpy.run_path(str(root / "examples/nba-player-points/check.py"))["main"])
+
+    def invoke(self, args, body=None, status=200, key="demo-credential", length=0, failure=False):
+        from contextlib import redirect_stdout, redirect_stderr
+        import os
+
+        out, err = io.StringIO(), io.StringIO()
+        with patch.dict(os.environ, {"PARLAY_API_KEY": key}), patch("http.client.HTTPSConnection") as factory:
+            conn = factory.return_value
+            response = conn.getresponse.return_value
+            response.status, response.length = status, length
+            response.read.return_value = json.dumps(body).encode()
+            if failure:
+                response.read.side_effect = TimeoutError("demo-credential")
+            with redirect_stdout(out), redirect_stderr(err):
+                result = self.run_example(args)
+        self.assertNotIn("demo-credential", out.getvalue() + err.getvalue())
+        if "--coverage" in args and key.strip():
+            factory.assert_called_once_with("parlay-api.com", timeout=12)
+            conn.request.assert_called_once_with(
+                "GET", "/v1/sports/basketball_nba/props/coverage?markets=player_points&limit=50",
+                headers={"X-API-Key": key, "Accept": "application/json"})
+            conn.close.assert_called_once()
+        else:
+            factory.assert_not_called()
+        return result, out.getvalue(), err.getvalue()
+
+    def test_cost_examples_are_offline(self):
+        self.assertIn("180 credits", self.invoke([])[1])
+        self.assertIn("1,080 credits", self.invoke(["--checks", "360", "--days", "1"])[1])
+        self.assertIn("360 credits", self.invoke(["--pages", "2"])[1])
+        for value in ("", "  "):
+            self.assertEqual(self.invoke(["--coverage"], key=value)[0], 1)
+
+    def test_counts(self):
+        data = {"sport_key": "basketball_nba", "sources": []}
+        self.assertIn("No sources", self.invoke(["--coverage"], data)[1])
+        data["sources"].append({"bookmaker": "fixture", "api_visible_rows": 0})
+        self.assertIn("fixture: 0", self.invoke(["--coverage"], data)[1])
+        data["sources"][0]["api_visible_rows"] = 7
+        self.assertIn("fixture: 7", self.invoke(["--checks", "360", "--coverage"], data)[1])
+
+    def test_never_retry_or_report_missing_data_as_zero(self):
+        data = {"sport_key": "basketball_nba", "sources": [{"bookmaker": "fixture", "api_visible_rows": 0}]}
+        for params in ({"status": 302}, {"status": 403}, {"status": 429}, {"failure": True},
+                       {"length": 10}, {"body": {}}, {"body": dict(data, sport_key="other")},
+                       {"body": dict(data, sources=[None])}, {"body": dict(data, sources=data["sources"] * 2)}):
+            result, out, err = self.invoke(["--coverage"], **dict({"body": data}, **params))
+            self.assertTrue(err and result)
+            self.assertNotIn("fixture:", out)
+            self.assertNotIn("No sources", out)

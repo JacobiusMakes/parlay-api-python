@@ -3,6 +3,10 @@
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
+Looking for **NBA player props**? [Check player points by sportsbook in Python](examples/nba-player-points/).
+Estimate the cost offline or check recent row counts once with a free key for zero credits.
+The moneyline sample below covers teams.
+
 ## Test NBA odds in Python without an API key
 
 Run this in Python 3.9+ before installing the SDK or creating an account.
