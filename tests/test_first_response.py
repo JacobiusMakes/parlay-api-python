@@ -178,3 +178,153 @@ class PointsExample(unittest.TestCase):
             self.assertTrue(err and result)
             self.assertNotIn("fixture:", out)
             self.assertNotIn("No sources", out)
+
+
+class PlayerPointSnapshots(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import runpy
+        from pathlib import Path
+
+        script = Path(__file__).resolve().parents[1] / "examples/nba-player-points/points.py"
+        cls.fn = runpy.run_path(str(script))
+        a, b = cls.fn["demo"]()
+        cls.first, cls.later = a[0], b[0]
+
+    def test_side_identity_and_price_change(self):
+        compare = self.fn["compare"]
+        changes, same = compare(*self.fn["demo"]())
+        self.assertEqual(same, 1)
+        self.assertEqual(len(changes), 1)
+        self.assertIn("Ari Vale over 22.5 points | -105 to -120", changes[0])
+        self.assertEqual(compare([self.first], [dict(self.later, over_sid="new")]), ([], 1))
+        self.assertEqual(compare([self.first], [dict(self.later, over_sid=None)]), ([], 1))
+        self.assertEqual(compare([self.first], [dict(self.later, under_sid="new")])[1], 0)
+        self.assertEqual(compare([self.first], [dict(self.later, under_price=None)])[1], 0)
+        self.assertEqual(compare([self.first], [dict(self.later, over_price=120)])[1], 1)
+
+    def test_changed_or_ambiguous_selection_is_excluded(self):
+        compare = self.fn["compare"]
+        for change in ({"line": 23.5}, {"line": True}, {"canonical_event_id": "other"},
+                       {"home_team": "Sun"}, {"game_date": "2026-12-20"}, {"player": "Other"},
+                       {"bookmaker": "draftkings"}, {"period": "1H"}, {"is_suspended": True},
+                       {"is_dfs_flat_payout": True}, {"dfs_normalized": True},
+                       {"last_update": "2026-12-17T10:00:00+00:00"},
+                       {"last_update": "2026-12-18T14:00:00"}, {"last_update": None}):
+            with self.subTest(change=change):
+                self.assertEqual(compare([self.first], [dict(self.later, **change)]), ([], 0))
+        self.assertEqual(compare([self.first], [self.later, self.later]), ([], 0))
+        self.assertEqual(compare([self.first] * 2, [self.later]), ([], 0))
+        stale = dict(self.later, last_update=self.first["last_update"])
+        self.assertEqual(compare([self.first], [stale]), ([], 1))
+        for price in (None, False, -1, 2.1, "-110", 103.5):
+            self.assertEqual(compare([self.first], [dict(self.later, over_price=price)]), ([], 1))
+
+    def test_bad_inputs_rejected(self):
+        decode = self.fn["decode"]
+        for value in (None, {"error": "stop"}, {"props": [self.first]}, [None], [{}],
+                      [dict(self.first, sport_key="other")], [dict(self.first, market_key="other")],
+                      [dict(self.first, canonical_event_id="")], [dict(self.first, player="bad\n")]):
+            with self.assertRaises(ValueError):
+                decode(json.dumps(value))
+        with self.assertRaises(ValueError):
+            decode('[{"x":1,"x":2}]')
+        with self.assertRaises(ValueError):
+            decode(json.dumps([self.first]), "draftkings")
+
+    def run_cli(self, args, payload=None, key="fixture-secret", status=200, length=0,
+                timeout=False, partial=False, extra_headers=None):
+        import os
+        from contextlib import redirect_stderr, redirect_stdout
+
+        out, err = io.StringIO(), io.StringIO()
+        with patch.dict(os.environ, {"PARLAY_API_KEY": key}), patch("http.client.HTTPSConnection") as factory:
+            conn = factory.return_value
+            response = conn.getresponse.return_value
+            response.read.return_value = json.dumps(payload).encode()
+            if timeout:
+                response.read.side_effect = TimeoutError()
+            response.status, response.length = status, length
+            headers = {"x-requests-remaining": "997", "x-result-has-more": str(partial).lower()}
+            headers.update(extra_headers or {})
+            response.getheader.side_effect = headers.get
+            with redirect_stdout(out), redirect_stderr(err):
+                try:
+                    self.fn["main"](args)
+                    ok = True
+                except SystemExit as exc:
+                    ok = False
+                    print(exc, file=err)
+        self.assertNotIn("fixture-secret", out.getvalue() + err.getvalue())
+        if factory.called:
+            factory.assert_called_once_with("parlay-api.com", timeout=12)
+            conn.request.assert_called_once()
+            method, route = conn.request.call_args.args
+            self.assertEqual(method, "GET")
+            query = ("draftkings" if "draftkings" in args else "fanduel")
+            suffix = "&player=Ari+Vale" if "--player" in args else ""
+            self.assertEqual(route, "/v1/sports/basketball_nba/props?markets=player_points"
+                             f"&bookmakers={query}&limit=50&includeSids=true&oddsFormat=american&grouped=false"
+                             + suffix)
+            self.assertEqual(conn.request.call_args.kwargs["headers"]["X-API-Key"], key)
+            conn.close.assert_called_once()
+        return ok, factory.call_count, out.getvalue()
+
+    def test_two_manual_snapshots_and_offline_comparison(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            a, b = (str(Path(tmp) / n) for n in ("a.json", "b.json"))
+            opts = ["--book", "fanduel", "--spend-3"]
+            self.assertEqual(self.run_cli(["demo"])[:2], (True, 0))
+            name = str(Path(tmp) / "filtered.json")
+            self.assertEqual(self.run_cli(["save", name, "--book", "draftkings", "--player",
+                                          "Ari Vale", "--spend-3"],
+                                         [dict(self.first, bookmaker="draftkings")])[:2], (True, 1))
+            for path, row in ((a, self.first), (b, self.later)):
+                ok, calls, out = self.run_cli(["save", path] + opts, [row], partial=True)
+                self.assertEqual((ok, calls), (True, 1))
+                self.assertIn("997", out)
+                self.assertIn("Partial page", out)
+                self.assertEqual(json.loads(Path(path).read_bytes()), [row])
+            self.assertEqual(self.run_cli(["save", a] + opts, [])[:2], (False, 0))
+            ok, calls, out = self.run_cli(["compare", a, b])
+            self.assertEqual((ok, calls), (True, 0))
+            self.assertIn("-105 to -120", out)
+            self.assertIn("Movement is unknown", self.run_cli(["compare", b, a])[2])
+            Path(a).write_text("[]")
+            self.assertIn("Movement is unknown", self.run_cli(["compare", a, b])[2])
+            Path(a).write_text("HTTP/2 403")
+            self.assertEqual(self.run_cli(["compare", a, b])[:2], (False, 0))
+
+    def test_save_requires_explicit_spend_and_never_retries(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            start = ["save", str(Path(tmp) / "out.json"), "--book", "fanduel"]
+            for suffix in ([], ["--spend"], ["--spend-3", "--player", "fixture-secret"]):
+                self.assertEqual(self.run_cli(start + suffix)[:2], (False, 0))
+            for key in ("", " ", "x\n", "a b"):
+                self.assertEqual(self.run_cli(start + ["--spend-3"], key=key)[:2], (False, 0))
+            for n, case in enumerate(({"status": 302}, {"status": 403}, {"status": 429},
+                                      {"timeout": True}, {"length": 5}, {"payload": {}},
+                                      {"extra_headers": {"x-result-degraded": "sample"}},
+                                      {"extra_headers": {"content-length": "9999999"}})):
+                path = Path(tmp) / f"{n}.json"
+                result = self.run_cli(["save", str(path), "--book", "fanduel", "--spend-3"],
+                                      **dict({"payload": [self.first]}, **case))
+                self.assertEqual(result, (False, 1, ""))
+                self.assertEqual(path.read_bytes(), b"")
+            self.assertIn("No rows", self.run_cli(start + ["--spend-3"], [])[2])
+
+    def test_documented_demo_is_the_real_output(self):
+        from pathlib import Path
+
+        example = Path(__file__).resolve().parents[1] / "examples/nba-player-points"
+        docs = (example / "README.md").read_text(encoding="utf-8")
+        result = self.run_cli(["demo"])
+        self.assertIn("```text\n" + result[2] + "```", docs)
+        self.assertEqual(docs.count("points.py save "), 2)
+        self.assertEqual(docs.count("--spend-3"), 2)

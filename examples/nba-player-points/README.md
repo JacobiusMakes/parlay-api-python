@@ -1,6 +1,8 @@
 # NBA player props API in Python
 
-**How do I check for player points without spending my monthly credits?** Use the coverage route first. It takes an account key and uses zero credits. This example never requests a paid page. Game moneylines use a different endpoint.
+**How do I check for player points without spending my monthly credits?** Use the coverage route first. It takes an account key and uses zero credits. The coverage script, `check.py`, never requests a paid page. Only the separate `points.py save` command spends credits. Game moneylines use a different endpoint.
+
+[Jump to the two-price example](#compare-two-nba-player-points-prices) to try it without a key.
 
 ## 1. Check the budget offline
 
@@ -36,6 +38,80 @@ The output lists each bookmaker and its reported count of visible rows. A zero c
 
 ## 3. Decide whether to spend three credits
 
-When ready, use [the player props guide](https://parlay-api.com/player-props-api#quickstart) for the separate `/props` request. A successful page costs three credits even if empty. Inspect the player, book, market, side, line and price. To check one sportsbook, apply the same bookmaker filter to coverage and prices. Save the response privately. On a second check, compare only matching selections and distinguish a changed line from a changed price.
+Choose one way to get a page. The [player props guide](https://parlay-api.com/player-props-api#quickstart) shows the separate `/props` request. The optional save command below makes that request for one book. A successful page costs three credits even if empty. Inspect the player, book, market, side, line and price. To check one sportsbook, apply the same bookmaker filter to coverage and prices. Save the response privately. On a second check, compare only matching selections and distinguish a changed line from a changed price.
+
+## Compare two NBA player points prices
+
+Did the price move, or did the sportsbook change the number of points? Save
+[points.py](points.py) and try the fictional game first. Python 3.9+ is all you need.
+
+```sh
+python3 points.py demo
+```
+
+```text
+Fictional NBA example. The extra 23.5 line is a different selection.
+2026-12-18 | Moons at Stars (sample) | fanduel | Ari Vale over 22.5 points | -105 to -120
+Comparable sides: 2. Different prices: 1. Same prices: 1.
+Only matching full-game sides on these pages are compared.
+```
+
+Ari's **over 22.5** had two different prices. The under stayed at −115.
+The second file also has **over 23.5** at +110. Comparing that price with −105
+would mix two different bets. The demo and the file comparison both work offline.
+
+### Use your own two saved pages
+
+If you already have two successful, ungrouped JSON response arrays, skip the paid steps.
+Save only the response bodies, without HTTP headers. Put the earlier file first.
+
+```sh
+python3 points.py compare before.json later.json
+```
+
+This example handles full-game NBA player points in American odds from FanDuel
+or DraftKings. It matches the canonical event, date, teams, book, exact player
+name, market, period, side and whole or half-point line. When a side has a
+selection ID, both files must have the same one. Without an ID, a match relies
+on the other fields. Check for players who share a name.
+
+Duplicate lines at the same book, missing prices, older updates and conflicting prices
+with the same update time are skipped. The result only describes the two pages.
+A missing match can reflect a different line, filters, paging or incomplete coverage.
+It cannot establish that a sportsbook took a market down.
+
+### Optional paid steps for a future game
+
+**Each save requests one page for 3 credits, including an empty page. Two successful
+saves cost 6 credits.** Use the coverage check above and check [your balance](https://parlay-api.com/dashboard)
+first. Keep your key in `PARLAY_API_KEY` on your own machine. Use a private folder
+outside source control. The command creates a new file and refuses to overwrite one.
+
+For the first check, choose a game that will still be ahead of you tomorrow.
+Pick one book, `fanduel` or `draftkings`. You can add `--player "Player Name"`
+to narrow both requests to the same partial name.
+
+```sh
+python3 points.py save before.json --book fanduel --spend-3
+```
+
+Check that the page has your game, player, line and at least one price.
+If it is empty or the request fails, stop. Check usage and remove any empty or
+partial file before deciding what to do next. A failure can happen after a debit.
+
+**Tomorrow, before tipoff**, check your balance again. When ready, take the
+second snapshot with the same filters and compare locally.
+
+```sh
+python3 points.py save later.json --book fanduel --spend-3
+```
+
+```sh
+python3 points.py compare before.json later.json
+```
+
+Each save asks for up to 50 rows and available selection IDs. There is no
+automatic second page, scheduled polling, redirect or retry. If the result has no
+comparable prices, inspect the files before spending any more credits.
 
 [Current plan limits](https://parlay-api.com/pricing) · [Market aliases and row identity](https://parlay-api.com/docs#props-source-contract)
