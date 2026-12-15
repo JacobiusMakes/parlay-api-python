@@ -60,3 +60,59 @@ class FirstResponseTests(unittest.TestCase):
         for status, body, expected, message in cases:
             with self.subTest(status=status, body=body):
                 self.check_error(status, body, expected, message)
+
+
+class PublicNBAReadmeTests(unittest.TestCase):
+    """Run the copyable Python section against local responses only."""
+
+    @classmethod
+    def setUpClass(cls):
+        from pathlib import Path
+
+        readme = (Path(__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+        section = readme.split("## Test NBA odds in Python without an API key\n")[1].split("\n## ")[0]
+        cls.example = compile(section.split("```python\n")[1].split("\n```")[0], "README.md", "exec")
+
+    def sample(self, games, **changes):
+        payload = {"sport_key": "basketball_nba", "events_returned": len(games), "events": games}
+        return io.BytesIO(json.dumps({**payload, **changes}).encode())
+
+    def run_example(self, response):
+        output = io.StringIO()
+        with patch("urllib.request.urlopen", side_effect=[response]) as send, patch("sys.stdout", output):
+            try:
+                exec(self.example, {})
+            finally:
+                send.assert_called_once_with("https://parlay-api.com/v1/try/basketball_nba/odds", timeout=10)
+                self.output = output.getvalue()
+        return self.output
+
+    def test_prices_keep_market_time_and_book(self):
+        market = {"key": "h2h", "last_update": "2026-12-01T00:00:00Z",
+                  "outcomes": [{"name": "Stars", "price": 105}, {"name": "Moons", "price": -115}]}
+        game = {"sport_key": "basketball_nba", "home_team": "Stars", "away_team": "Moons", "commence_time": "2026-12-01T01:00:00Z",
+                "bookmakers": [{"key": "a", "last_update": "book-clock",
+                                "markets": [dict(market, key="spreads"), market]},
+                               {"key": "b", "markets": [dict(market, last_update=None)]}]}
+        output = self.run_example(self.sample([game, dict(game, home_team="Rockets")]))
+        self.assertEqual(output.splitlines(), [
+            "Games in this sample 2", "Moons at Stars 2026-12-01T01:00:00Z",
+            "a 2026-12-01T00:00:00Z", "  Stars 105", "  Moons -115",
+            "b time unknown", "  Stars 105", "  Moons -115",
+        ])
+
+    def test_empty_board(self):
+        self.assertEqual(self.run_example(self.sample([])), "Games in this sample 0\n")
+
+    def test_mismatched_board(self):
+        for change in ({"sport_key": "baseball_mlb"}, {"events_returned": 1}, {"events_returned": False}, {"events": {}}):
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                self.run_example(self.sample([], **change))
+            self.assertEqual(self.output, "")
+
+    def test_failed_requests_do_not_print_zero_or_retry(self):
+        for error in (TimeoutError(), urllib.error.HTTPError(
+                "https://example.invalid/odds", 429, "rate limited", {}, io.BytesIO())):
+            with self.subTest(error=error), self.assertRaises(type(error)):
+                self.run_example(error)
+            self.assertEqual(self.output, "")
