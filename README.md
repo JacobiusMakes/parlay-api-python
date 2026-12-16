@@ -64,6 +64,8 @@ or change the interval to see when the free allowance fits. This counts one leag
 
 Checking one event at a time? [Put a daily limit on your Python loop](examples/event-budget/) before you repeat it.
 
+Evaluating an [OpticOdds alternative for NBA odds](examples/odds-migration/opticodds/)? Run two saved responses through the Python checker. It catches a home/away mix-up before you compare prices or choose a plan.
+
 ## Does your game have two usable quotes?
 
 [Check DraftKings and FanDuel in your browser](https://jacobiusmakes.github.io/parlayapi-collections/two-books/). Choose **Check the NBA sample** for one public request. In one five-game response, only three games listed both books. An inner join on game ID would have hidden the other two.

@@ -1,0 +1,70 @@
+{
+  "mapping": {
+    "optic_fixture": "fixture-17",
+    "parlay_event": "provider-b-42",
+    "optic_book": "Example Book",
+    "parlay_book": "example_book"
+  },
+  "opticodds": {
+    "data": [
+      {
+        "id": "fixture-17",
+        "league": {
+          "id": "nba"
+        },
+        "start_date": "2026-11-17T01:00:00Z",
+        "home_team_display": "Harbor Owls",
+        "away_team_display": "Valley Comets",
+        "odds": [
+          {
+            "sportsbook": "Example Book",
+            "market_id": "moneyline",
+            "is_main": true,
+            "selection": "Valley Comets",
+            "price": 105,
+            "timestamp": 1794876964.0
+          },
+          {
+            "sportsbook": "Example Book",
+            "market_id": "moneyline",
+            "is_main": true,
+            "selection": "Harbor Owls",
+            "price": -120,
+            "timestamp": 1794876967.25
+          }
+        ]
+      }
+    ]
+  },
+  "parlayapi": [
+    {
+      "id": "provider-b-42",
+      "sport_key": "basketball_nba",
+      "home_team": "Harbor Owls",
+      "away_team": "Valley Comets",
+      "commence_time": "2026-11-17T01:00:00Z",
+      "bookmakers": [
+        {
+          "key": "example_book",
+          "last_update": "2026-11-17T00:56:12Z",
+          "markets": [
+            {
+              "key": "h2h",
+              "last_update": "2026-11-17T00:56:12Z",
+              "outcomes": [
+                {
+                  "name": "Harbor Owls",
+                  "price": -125
+                },
+                {
+                  "name": "Valley Comets",
+                  "price": 110
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Check a moneyline migration against saved responses
 
+Using OpticOdds? [Map one NBA moneyline by team and sportsbook](opticodds/) with the separate fixture checker.
+
 If you already consume The Odds API v4 and want to evaluate ParlayAPI,
 start with one fixture that both feeds identify. This example checks the parts
 of a US NBA moneyline that a two-team price consumer needs. It runs locally
