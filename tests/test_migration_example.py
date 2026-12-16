@@ -217,3 +217,48 @@ def test_trial_ambiguous_inputs_and_privacy(tmp_path, trial_data):
         result = run_trial(tmp_path, bad)
         assert result.returncode == 2 and not result.stdout
         assert "private-example" not in result.stderr and "Traceback" not in result.stderr
+
+
+OPTIC = EXAMPLE / "opticodds"
+
+
+def run_pair(*paths):
+    return subprocess.run([sys.executable, str(OPTIC / "check.py"), *paths],
+                          text=True, capture_output=True, timeout=10)
+
+
+def test_opposite_orders_are_joined_by_side():
+    result = run_pair()
+    assert result.returncode == 0 and not result.stderr
+    home, away = json.loads(result.stdout)
+    assert (home["team"], home["optic_price"], home["parlay_price"]) == ("home", -120, -125)
+    assert (away["team"], away["optic_price"], away["parlay_price"]) == ("away", 105, 110)
+    assert home["optic_selection_utc"].endswith("00:56:07.250000+00:00")
+    assert home["parlay_market_utc"] == away["parlay_market_utc"] == "2026-11-17T00:56:12+00:00"
+
+
+@pytest.mark.parametrize("change", [
+    lambda a, b: a.update(id="unknown"),
+    lambda a, b: b.update(sport_key="baseball_mlb"),
+    lambda a, b: b.update(home_team="private-example"),
+    lambda a, b: a.update(start_date="2026-11-18T01:00:00Z"),
+    lambda a, b: a["odds"][0].update(sportsbook="other"),
+    lambda a, b: a["odds"][1].update(market_id="spread"),
+    lambda a, b: a["odds"][1].update(selection=a["odds"][0]["selection"]),
+    lambda a, b: a["odds"][1].update(price=True),
+    lambda a, b: a["odds"][0].update(timestamp=1724865905598),
+    lambda a, b: a["odds"][1].update(points=3),
+    lambda a, b: b["bookmakers"].append(b["bookmakers"][0]),
+    lambda a, b: b["bookmakers"][0]["markets"][0].pop("last_update"),
+    lambda a, b: b["bookmakers"][0]["markets"][0].update(last_update="2026-11-17T00:59:56"),
+    lambda a, b: b["bookmakers"][0]["markets"][0]["outcomes"].pop(),
+    lambda a, b: b["bookmakers"][0]["markets"][0]["outcomes"][1].update(price=1.9),
+])
+def test_reject_incomplete_or_ambiguous_pair(tmp_path, change):
+    packet = json.loads((OPTIC / "demo.json").read_text())
+    change(packet["opticodds"]["data"][0], packet["parlayapi"][0])
+    local = tmp_path / "sample.json"
+    local.write_text(json.dumps(packet))
+    result = run_pair(local)
+    assert result.returncode == 2 and not result.stdout
+    assert "Cannot match" in result.stderr and "private-example" not in result.stderr
