@@ -60,6 +60,8 @@ Updating a scoreboard? One US NBA moneyline request per minute for six hours a n
 over 30 nights adds up to 10,800 requests. [Compare monthly costs for that schedule](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/)
 or change the interval to see when the free allowance fits. This counts one league request per refresh.
 
+[Would your app catch an eight-second price move?](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#polling) Compare REST polling and odds streaming with a fictional NBA moneyline.
+
 Checking one event at a time? [Put a daily limit on your Python loop](examples/event-budget/) before you repeat it.
 
 ## Does your game have two usable quotes?
@@ -214,6 +216,36 @@ For several request shapes with different or unknown unit costs, use the
 [offline request-budget kit](https://github.com/JacobiusMakes/parlayapi-notebooks/tree/main/labs/request-budget).
 It includes a CSV template, exact JSON export and a self-contained notebook.
 Unpriced work keeps the total credit estimate unknown.
+
+### REST polling or an odds stream?
+
+Suppose the home moneyline stays at −115 except for eight seconds at +105.
+Check once every 15 seconds. Starting four seconds later changes what you see,
+even though both schedules make four calls. Try this fictional minute in plain Python.
+
+```python
+def price_at(second):
+    return 105 if 19 <= second < 27 else -115
+
+for start in (0, 4):
+    print([(t, price_at(t)) for t in range(start, 60, 15)])
+```
+
+| First check | Check times in seconds | Home prices |
+| --- | --- | --- |
+| 0 s | 0, 15, 30, 45 | −115, −115, −115, −115 |
+| 4 s | 4, 19, 34, 49 | −115, +105, −115, −115 |
+
+[Move the checks on a timeline](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#polling)
+and try five-second checks. They use three times as many calls in this minute.
+These are ideal snapshots. Actual results depend on publication and delivery.
+
+If you need updates between checks, compare the
+[free WebSocket replay](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/websocket-replay)
+with the [Python SSE timer](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#run).
+Both have offline examples. Actual odds streaming requires
+[Business or higher](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#access).
+Test the market and book you need before choosing a plan.
 
 ## Continue with your own account
 
