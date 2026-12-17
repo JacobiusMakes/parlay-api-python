@@ -180,6 +180,12 @@ keep the time you received the response alongside the source clock.
 
 Boston lost Game 4 by 38. How much better would a forecast look if you let the model revise it the next morning? [Read the worked example](https://github.com/JacobiusMakes/parlay-api-python/blob/main/examples/finals-forecast.ipynb) or [change a forecast in browser Python](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlay-api-python%2Fmain%2Fexamples%2Ffinals-forecast.ipynb). The notebook uses official final scores and fictional probabilities. It runs without an API key.
 
+## NFL receiving yards projections and game totals
+
+A receiver projected for 68 yards finishes with 53. Meanwhile, the game's total moved from 44.5 to 47. Did forecasts miss by more when the total moved at least two points?
+
+[Run the six-game Python notebook](https://github.com/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb) or [edit the cutoff in Colab](https://colab.research.google.com/github/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb). Compare mean absolute error by line movement and count missing observations separately. The example uses fictional games and runs without a key.
+
 ## Compare an existing odds integration
 
 Moving from The Odds API? Start with the market your code consumes.
