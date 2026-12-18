@@ -80,8 +80,10 @@ For HTTP 429, wait for the shared limit to reset before trying again.
 when you need to choose your own filters. Check your plan and credit cost before sending a keyed request.
 
 Updating a scoreboard? One US NBA moneyline request per minute for six hours a night
-over 30 nights adds up to 10,800 requests. [Compare monthly costs for that schedule](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/)
-or change the interval to see when the free allowance fits. This counts one league request per refresh.
+over 30 nights adds up to 10,800 requests. [Replay a two-minute price move at that cost](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/?via=python_scoreboard#schedule-v1/nba/1/6/30/1/h2h).
+Change the interval to five minutes and compare a 6:00 start with 6:03. Both schedules
+use 2,160 monthly credits in this example. Only one catches the higher price.
+The interactive replay uses fictional prices and needs JavaScript. This counts one league request per refresh.
 
 [Would your app catch an eight-second price move?](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#polling) Compare REST polling and odds streaming with a fictional NBA moneyline.
 
