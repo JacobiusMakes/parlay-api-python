@@ -209,7 +209,9 @@ Boston lost Game 4 by 38. How much better would a forecast look if you let the m
 
 A receiver projected for 68 yards finishes with 53. Meanwhile, the game's total moved from 44.5 to 47. Did forecasts miss by more when the total moved at least two points?
 
-[Run the six-game Python notebook](https://github.com/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb) or [edit the cutoff in Colab](https://colab.research.google.com/github/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb). Compare mean absolute error by line movement and count missing observations separately. The example uses fictional games and runs without a key.
+[Run the six-game Python notebook](https://github.com/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb) or [edit the cutoff in Colab](https://colab.research.google.com/github/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb). Compare signed and absolute errors for rising, falling and unchanged totals. The example uses fictional games and runs without a key.
+
+Collecting once a day? Compare two consecutive days before kickoff. If you have only one snapshot per game, use the last cell to score your projections with just a game ID, forecast and final yardage.
 
 ## Compare an existing odds integration
 

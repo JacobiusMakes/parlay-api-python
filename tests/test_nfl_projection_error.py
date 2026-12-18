@@ -42,6 +42,71 @@ class ReceivingYardsExampleTest(unittest.TestCase):
         })
         self.assertEqual(review(games, 2.5)["small"], [("B", 9), ("E", 3)])
 
+    def test_saved_directional_results(self):
+        output = " ".join(self.output["direction-pass"][0].split())
+        self.assertIn("up 1 0 1 0 -15.00 15.00", output)
+        self.assertIn("down 1 1 0 0 +9.00 9.00", output)
+        self.assertIn("flat 2 1 1 0 +1.00 5.00", output)
+        self.assertIn("small up 1 0 1 0 -3.00 3.00", output)
+        self.assertIn("small down 0 0 0 0 unknown unknown", output)
+        self.assertIn("missing 1 - - - unknown unknown", output)
+        alternate = " ".join(self.output["sensitivity"][0].split())
+        self.assertIn("small down 1 1 0 0 +9.00 9.00", alternate)
+        self.assertEqual(alternate.count("Cutoff = 2.5 points"), 2)
+
+    def test_signed_errors_and_exact_hits(self):
+        games = [("G", 45, 47, 7, 4), ("H", 40, 42, 7, 10), ("I", 39, 43, 7, 7)]
+        result = self.scope["by_direction"](iter(games))
+        self.assertEqual(result["up"], {
+            "n": 3, "above": 1, "below": 1, "exact": 1, "signed": 0, "absolute": 2,
+        })
+        self.assertIsNone(result["flat"]["signed"])
+        self.assertIsNone(result["flat"]["absolute"])
+
+    def test_cutoff_is_shared_and_inclusive_in_both_directions(self):
+        games = [
+            ("G", 40, 42.5, 2, 4),
+            ("H", 40, 37.5, 0, -2),
+            ("I", 40, 42, 0, 0),
+            ("J", 40, 38, 4, 4),
+            ("K", 40, 40, 3, 4),
+            ("L", 40, None, 6, 5),
+        ]
+        for cutoff in (2, 2.5, 3):
+            size = self.scope["review"](games, cutoff)
+            result = self.scope["by_direction"](games, cutoff)
+            self.assertEqual(sum(g["n"] for g in result.values()), len(games))
+            self.assertEqual(len(size["large"]), result["up"]["n"] + result["down"]["n"])
+            small = result["small up"]["n"] + result["small down"]["n"]
+            self.assertEqual(len(size["small"]), small)
+            for key in ("flat", "missing"):
+                self.assertEqual(len(size[key]), result[key]["n"])
+        split = self.scope["by_direction"](games, 2.5)
+        self.assertTrue(all(g["n"] == 1 for g in split.values()))
+        self.assertEqual(split["down"]["signed"], -2)
+        self.assertEqual(split["up"]["signed"], 2)
+        self.assertEqual(split["small down"]["exact"], 1)
+        self.assertEqual(split["small up"]["exact"], 1)
+
+    def test_directional_missing_values_and_input_validation(self):
+        by_direction = self.scope["by_direction"]
+        valid = ("G", 40, 42, 2, 4)
+        for index in range(1, 5):
+            incomplete = list(valid)
+            incomplete[index] = None
+            result = by_direction([incomplete])
+            self.assertEqual(result["missing"], {
+                "n": 1, "above": None, "below": None, "exact": None,
+                "signed": None, "absolute": None,
+            })
+            self.assertEqual(sum(g["n"] for g in result.values()), 1)
+        with self.assertRaises(ValueError):
+            by_direction([valid, valid])
+        with self.assertRaises(ValueError):
+            by_direction([], threshold=0)
+        with self.assertRaises(ValueError):
+            by_direction([("I", 40, 42, float("inf"), 4)])
+
     def test_no_imputation(self):
         for column in range(1, 5):
             game = ["G", 44, 44, -4, 1]
@@ -60,6 +125,21 @@ class ReceivingYardsExampleTest(unittest.TestCase):
                     self.scope["review"]([valid], value)
                 with self.assertRaises(ValueError):
                     self.scope["review"]([("B", 41, value, 68, 53)])
+
+    def test_forecast_only_without_either_line(self):
+        baseline = self.scope["baseline"]
+        self.assertEqual(baseline["graded"], 6)
+        self.assertEqual(baseline["missing"], 0)
+        self.assertEqual(f"{baseline['signed']:.2f}", "-2.17")
+        self.assertEqual(f"{baseline['absolute']:.2f}", "7.17")
+        forecast = self.scope["forecast_only"]
+        self.assertEqual(forecast([("A", 5, 0), ("B", 5, 10), ("C", 8, None)]),
+                         {"graded": 2, "missing": 1, "signed": 0, "absolute": 5})
+        self.assertIsNone(forecast([("D", None, 0)])["signed"])
+        self.assertIsNone(forecast([])["absolute"])
+        for invalid in [[("A", 1, 0), (" A ", 1, 0)], [("", 0, 0)], [("D", 1, float("nan"))]]:
+            with self.assertRaises(ValueError):
+                forecast(invalid)
 
     def test_no_error_estimate_for_empty_group(self):
         result = StringIO()
