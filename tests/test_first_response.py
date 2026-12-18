@@ -3,6 +3,7 @@ import io
 import json
 import unittest
 import urllib.error
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from parlay_api import (
@@ -78,10 +79,18 @@ class PublicNBAReadmeTests(unittest.TestCase):
         return io.BytesIO(json.dumps({**payload, **changes}).encode())
 
     def run_example(self, response):
+        class Clock(datetime):
+            @classmethod
+            def now(cls, tz=None):
+                if tz is not timezone.utc:
+                    raise AssertionError("Check the sample against aware UTC")
+                return cls(2026, 12, 1, tzinfo=tz)
+
         output = io.StringIO()
         with patch("urllib.request.urlopen", side_effect=[response]) as send, patch("sys.stdout", output):
             try:
-                exec(self.example, {})
+                with patch("datetime.datetime", Clock):
+                    exec(self.example, {})
             finally:
                 send.assert_called_once_with("https://parlay-api.com/v1/try/basketball_nba/odds", timeout=10)
                 self.output = output.getvalue()
@@ -90,7 +99,8 @@ class PublicNBAReadmeTests(unittest.TestCase):
     def test_prices_keep_market_time_and_book(self):
         market = {"key": "h2h", "last_update": "2026-12-01T00:00:00Z",
                   "outcomes": [{"name": "Stars", "price": 105}, {"name": "Moons", "price": -115}]}
-        game = {"sport_key": "basketball_nba", "home_team": "Stars", "away_team": "Moons", "commence_time": "2026-12-01T01:00:00Z",
+        game = {"sport_key": "basketball_nba", "home_team": "Stars", "away_team": "Moons",
+                "commence_time": "2026-12-01T01:00:00Z", "commence_time_reported": True,
                 "bookmakers": [{"key": "a", "last_update": "book-clock",
                                 "markets": [dict(market, key="spreads"), market]},
                                {"key": "b", "markets": [dict(market, last_update=None)]}]}
@@ -100,6 +110,41 @@ class PublicNBAReadmeTests(unittest.TestCase):
             "a 2026-12-01T00:00:00Z", "  Stars 105", "  Moons -115",
             "b time unknown", "  Stars 105", "  Moons -115",
         ])
+
+    def game(self, start, **changes):
+        return {"sport_key": "basketball_nba", "commence_time": start,
+                "commence_time_reported": True, "away_team": "Moons", "home_team": "Stars",
+                "bookmakers": [], **changes}
+
+    def test_earliest_strictly_future_game_in_sample_order_on_ties(self):
+        games = [
+            self.game("2026-11-30T23:00:00Z"),
+            self.game("2026-12-01T00:00:00Z"),
+            self.game("2026-12-01T01:00:00Z"),
+            self.game("2026-11-30T19:30:00.250-05:00", home_team="Rockets"),
+            self.game("2026-12-01T00:30:00.250Z"),
+        ]
+        self.assertEqual(self.run_example(self.sample(games)).splitlines(), [
+            "Games in this sample 5", "Moons at Rockets 2026-11-30T19:30:00.250-05:00",
+        ])
+
+    def test_nonempty_sample_without_a_reported_future_start(self):
+        missing = self.game("2026-12-01T01:00:00Z")
+        del missing["commence_time_reported"]
+        games = [self.game("2026-11-30T23:00:00Z"), self.game("2026-12-01T00:00:00Z"),
+                 self.game("2026-12-01T01:00:00Z", commence_time_reported=False), missing]
+        self.assertEqual(self.run_example(self.sample(games)).splitlines(), [
+            "Games in this sample 4", "No future start reported in this sample.",
+        ])
+
+    def test_bad_time_or_sport_anywhere_stops_before_printing(self):
+        valid = self.game("2026-12-01T02:00:00Z")
+        for bad in [None, dict(valid, sport_key="baseball_mlb"), self.game(None),
+                    self.game("2026-12-01T01:00:00"), self.game("2026-12-01T01:00:00+01:65"),
+                    self.game("2026-02-30T01:00:00Z"), self.game("unknown")]:
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                self.run_example(self.sample([valid, bad]))
+            self.assertEqual(self.output, "")
 
     def test_empty_board(self):
         self.assertEqual(self.run_example(self.sample([])), "Games in this sample 0\n")

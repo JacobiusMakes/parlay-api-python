@@ -15,11 +15,14 @@ with a built-in offline example. The moneyline sample below covers teams.
 
 Run this in Python 3.9+ before installing the SDK or creating an account.
 ParlayAPI’s free [NBA odds endpoint](https://parlay-api.com/v1/try/basketball_nba/odds)
-returns up to five games with US moneylines in American odds. This example prints the first matchup, then each
-sportsbook’s market time and reported team prices for the moneyline (`h2h`).
+returns up to five games with US moneylines in American odds. The first game’s
+scheduled start may have passed. This example finds the **earliest future start
+in the sample** and prints that matchup’s moneyline (`h2h`) prices and market
+times by sportsbook. It makes one request.
 
 ```python
 import json
+from datetime import datetime, timezone
 from urllib.request import urlopen
 
 url = "https://parlay-api.com/v1/try/basketball_nba/odds"
@@ -33,22 +36,42 @@ count = board["events_returned"]
 if type(count) is not int or count != len(games):
     raise ValueError("Event count mismatch")
 
+now = datetime.now(timezone.utc)
+next_start = None
+for game in games:
+    if not isinstance(game, dict) or game.get("sport_key") != "basketball_nba":
+        raise ValueError("Expected an NBA game")
+    if game.get("commence_time_reported") is not True:
+        continue
+    stamp = game.get("commence_time")
+    if not isinstance(stamp, str):
+        raise ValueError("Missing scheduled start")
+    # %z requires a time zone, such as Z (UTC) or -05:00.
+    fmt = "%Y-%m-%dT%H:%M:%S.%f%z" if "." in stamp else "%Y-%m-%dT%H:%M:%S%z"
+    start = datetime.strptime(stamp, fmt)
+    if start > now and (next_start is None or start < next_start):
+        next_start, matchup = start, game
+
 print("Games in this sample", len(games))
-for game in games[:1]:
-    if game.get("sport_key") != "basketball_nba":
-        raise ValueError("Unexpected sport")
-    print(game["away_team"], "at", game["home_team"], game["commence_time"])
-    for book in game["bookmakers"]:
+if next_start is not None:
+    print(matchup["away_team"], "at", matchup["home_team"], matchup["commence_time"])
+    for book in matchup["bookmakers"]:
         for market in book["markets"]:
             if market["key"] == "h2h":
                 print(book["key"], market.get("last_update") or "time unknown")
                 for side in market["outcomes"]:
                     print(" ", side["name"], side["price"])
+elif games:
+    print("No future start reported in this sample.")
 ```
 
+**Games in the sample but no future start?** Each game’s scheduled time has
+arrived or its start is unconfirmed. Other games may fall outside this sample.
+A scheduled time alone cannot tell you whether a game is live.
+
 Compare the times beside two sportsbooks. They can differ even in one response.
-The game time is the scheduled start. A market time describes that market’s
-last update and cannot tell you whether a price is still available.
+A market time describes that market’s last update and cannot tell you whether
+a price is still available.
 
 A zero count describes only this response. Network and HTTP errors stop the script.
 For HTTP 429, wait for the shared limit to reset before trying again.
@@ -57,8 +80,10 @@ For HTTP 429, wait for the shared limit to reset before trying again.
 when you need to choose your own filters. Check your plan and credit cost before sending a keyed request.
 
 Updating a scoreboard? One US NBA moneyline request per minute for six hours a night
-over 30 nights adds up to 10,800 requests. [Compare monthly costs for that schedule](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/)
-or change the interval to see when the free allowance fits. This counts one league request per refresh.
+over 30 nights adds up to 10,800 requests. [Replay a two-minute price move at that cost](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/?via=python_scoreboard#schedule-v1/nba/1/6/30/1/h2h).
+Change the interval to five minutes and compare a 6:00 start with 6:03. Both schedules
+use 2,160 monthly credits in this example. Only one catches the higher price.
+The interactive replay uses fictional prices and needs JavaScript. This counts one league request per refresh.
 
 [Would your app catch an eight-second price move?](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#polling) Compare REST polling and odds streaming with a fictional NBA moneyline.
 
