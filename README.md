@@ -3,13 +3,17 @@
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
-Looking for **NBA player props**? [Check player points by sportsbook in Python](examples/nba-player-points/).
-[Fit six hours of checks into 1,000 credits](examples/nba-player-points/#how-many-nba-props-checks-fit-in-a-month)
-or check recent row counts once with a free key for zero credits.
-[Check one saved page offline](examples/nba-player-points/#check-one-saved-page-before-another-request)
-to find a player's line, price and reported update time.
-[Compare two saved player points prices](examples/nba-player-points/#compare-two-nba-player-points-prices)
-with a built-in offline example. The moneyline sample below covers teams.
+**Modeling ten NBA games?** Fetch US pregame spreads once per check, then loop over
+the returned games in Python. For four hours a night over 20 nights in a month,
+[checking every five minutes](https://parlay-api.com/playground?sport=basketball_nba&markets=spreads&interval=5&hours=4&days=20&live=0&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_board_budget&utm_content=spreads_5m#project)
+uses **960 credits** and fits Free. [Checking every minute](https://parlay-api.com/playground?sport=basketball_nba&markets=spreads&interval=1&hours=4&days=20&live=0&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_board_budget&utm_content=spreads_1m#plan)
+uses **4,800** and fits Starter. These estimates exclude retries and other usage.
+You can inspect the code without a key. Running it makes one keyed request.
+
+**Modeling NBA player props?** [Check recent player points row counts by sportsbook](examples/nba-player-points/)
+with your key for zero credits, or [budget six hours of checks](examples/nba-player-points/#how-many-nba-props-checks-fit-in-a-month).
+With a saved response, [find a line, price and update time](examples/nba-player-points/#check-one-saved-page-before-another-request)
+or [compare two player prices offline](examples/nba-player-points/#compare-two-nba-player-points-prices).
 
 ## Test NBA odds in Python without an API key
 
