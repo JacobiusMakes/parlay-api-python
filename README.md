@@ -9,6 +9,7 @@ the returned games in Python. For four hours a night over 20 nights in a month,
 uses **960 credits** and fits Free. [Checking every minute](https://parlay-api.com/playground?sport=basketball_nba&markets=spreads&interval=1&hours=4&days=20&live=0&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_board_budget&utm_content=spreads_1m#plan)
 uses **4,800** and fits Starter. These estimates exclude retries and other usage.
 You can inspect the code without a key. Running it makes one keyed request.
+Already have a key? [Export the NBA spreads once](#continue-with-your-own-account).
 
 **Modeling NBA player props?** [Check recent player points row counts by sportsbook](examples/nba-player-points/)
 with your key for zero credits, or [budget six hours of checks](examples/nba-player-points/#how-many-nba-props-checks-fit-in-a-month).
@@ -167,7 +168,7 @@ a rate limit. Diagnostics go to stderr and the CSV goes to stdout. With no
 arguments the CLI still makes one MLB request. Both demo modes ignore any API
 key in the environment.
 
-When your example has the fields you need, [create an account for your own API key](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=quickstart&utm_campaign=first_csv). Check account access and cost for the sport and market you plan to request.
+When your example has the fields you need, [create an account for your own API key](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=quickstart&utm_campaign=first_csv). Already signed up? [Switch from demo moneylines to NBA spreads](#continue-with-your-own-account).
 
 The demo returns at most the first five US moneyline events, with a shared limit
 of 60 requests per hour per IP. Supported demo sports are `baseball_mlb`,
@@ -288,21 +289,58 @@ Test the market and book you need before choosing a plan.
 
 ## Continue with your own account
 
-[Create your own account](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=package&utm_campaign=activation_033),
-then set `PARLAY_API_KEY` in your terminal. Keep your key private. Explicitly add
-`--full` to make one account request and export it for your own analysis:
+The demo gives you moneylines. For a first account request, try **pregame NBA
+spreads**. This example requests one market in one US region, once. Budget one
+credit even if the response has no prices. Check [current plan limits](https://parlay-api.com/pricing)
+before running it.
+
+[Create an account for the NBA export](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_first_export&utm_content=account_spreads)
+or use your existing key. Keep this tab open. Save your key privately when it
+appears, then return here. With the [Python starter installed](#get-your-first-csv-without-a-key),
+paste this whole block into an interactive Bash or Zsh terminal in a private folder.
+Paste your key only at the `ParlayAPI key (hidden):` prompt, never at a shell prompt.
+Press Enter once. The key stays invisible as you type.
 
 ```bash
-python -m parlay_api --full > my-odds.csv
-python -m parlay_api --full --markets h2h,spreads,totals --no-include-live > pregame.csv
+(
+  set +x
+  umask 077
+  set -C
+  if [[ ! -t 0 ]] || ! command -v python >/dev/null; then
+    echo "Open a terminal with Python installed as python." >&2
+    exit 1
+  fi
+  if [[ -e nba-spreads.csv || -L nba-spreads.csv ]]; then
+    echo "Keep your existing CSV. Choose another folder." >&2
+    exit 1
+  fi
+  printf "ParlayAPI key (hidden): " >&2
+  IFS= read -rs key || exit 1
+  printf "\n" >&2
+  if [[ -z "$key" || "$key" == *[[:space:]]* ]]; then
+    echo "Enter one key without spaces." >&2
+    exit 1
+  fi
+  board=$(PARLAY_API_KEY="$key" python -m parlay_api --full \
+    --sport basketball_nba --markets spreads --no-include-live) || exit 1
+  printf '%s\n' "$board" > nba-spreads.csv
+)
 ```
 
-Account requests use US regions and American odds, with `include_live=true`
-explicit by default. `--no-include-live` requests pregame data. The same six
-sports are supported by the starter, and full mode accepts `h2h`, `spreads` and
-`totals`. Requested markets are not a promise that every event or book supplies
-them. Your account allowance applies; without `--full`, the command continues
-to use the demo even when a key is set.
+After a successful export, open `nba-spreads.csv` locally. Match two rows by
+`event_id` and `bookmaker_key`.
+For example, a team at −3.5 should have an opponent at +3.5. Read the price
+beside each team separately. The prompt leaves your shell’s saved key unchanged.
+The command checks for an existing file before requesting odds.
+
+A header alone means the starter found no usable rows. Check its diagnostic
+before spending another credit. If the request failed, [look up the status](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response)
+and check usage before trying again. A timeout can still consume credits.
+
+Without `--full` the starter uses the demo even if a key is set. Omitting
+`--sport` selects MLB. Full mode defaults to `include_live=true` and accepts
+`h2h`, `spreads` and `totals` for the same six sports as the demo. Additional
+markets can increase the cost.
 
 Use the [Odds workspace](https://parlay-api.com/playground#project) to configure
 a request and estimate refresh credits. Current plans, allowances and rate
