@@ -7,6 +7,9 @@ The first command runs two fictional basketball games offline. The second uses
 PARLAY_API_KEY for a metered props request. Choose a reference book with both
 sides priced. A difference from its no-vig estimate depends on that reference,
 quote timing and settlement rules. This calculation does not verify availability.
+
+NBA points example and budget:
+https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#read-an-empty-scan
 """
 from __future__ import annotations
 
@@ -78,7 +81,15 @@ def selection_for(row, sport, market):
     return Selection(event, player, market, period, line)
 
 
-def compare_rows(rows, sport, market, baselines, edge_threshold_pct):
+@dataclass
+class ScanResult:
+    edges: list[Edge]
+    rows: int
+    references: int
+    comparisons: int
+
+
+def scan_rows(rows, sport, market, baselines, edge_threshold_pct):
     if not isinstance(rows, list):
         raise ValueError("Expected a flat array of player prop rows.")
     # Multiple price pairs for the same book and selection are ambiguous.
@@ -94,11 +105,13 @@ def compare_rows(rows, sport, market, baselines, edge_threshold_pct):
         groups[selection][book].add(pair)
 
     edges = []
+    references = comparisons = 0
     for selection, quotes in groups.items():
         books = {book: next(iter(pairs)) for book, pairs in quotes.items() if len(pairs) == 1}
         reference = next((b for b in baselines if b in books and None not in books[b]), None)
         if reference is None:
             continue
+        references += 1
         estimate = ParlayAPI.devig(*books[reference])
         for book, pair in books.items():
             if book == reference:
@@ -106,6 +119,7 @@ def compare_rows(rows, sport, market, baselines, edge_threshold_pct):
             for side, quoted, fair in zip(("Over", "Under"), pair, estimate):
                 if quoted is None:
                     continue
+                comparisons += 1
                 implied = ParlayAPI.american_to_implied(quoted)
                 difference = (fair - implied) * 100
                 if difference >= edge_threshold_pct:
@@ -116,12 +130,33 @@ def compare_rows(rows, sport, market, baselines, edge_threshold_pct):
                         edge_pct=difference, baseline_book=reference,
                         baseline_price=books[reference][0 if side == "Over" else 1],
                     ))
-    return sorted(edges, key=lambda edge: -edge.edge_pct)
+    edges.sort(key=lambda edge: -edge.edge_pct)
+    return ScanResult(edges, len(rows), references, comparisons)
+
+
+def scan_page(api, sport, market, baselines, edge_threshold_pct):
+    rows = api.props(sport, markets=[market], odds_format="american")
+    return scan_rows(rows, sport, market, baselines, edge_threshold_pct)
+
+
+def compare_rows(rows, sport, market, baselines, edge_threshold_pct):
+    return scan_rows(rows, sport, market, baselines, edge_threshold_pct).edges
 
 
 def find_edges(api, sport, market, baselines, edge_threshold_pct):
-    rows = api.props(sport, markets=[market], odds_format="american")
-    return compare_rows(rows, sport, market, baselines, edge_threshold_pct)
+    return scan_page(api, sport, market, baselines, edge_threshold_pct).edges
+
+
+def summary(scan, threshold):
+    if not scan.rows:
+        return "No rows returned on this page. Check coverage for the requested market."
+    if not scan.references:
+        return "No eligible two-sided reference on this page. Check the baseline books and both prices."
+    if not scan.comparisons:
+        return "No price from another book matched the same game, player, market, period and line on this page."
+    unit = "price" if scan.comparisons == 1 else "prices"
+    return (f"Compared {scan.comparisons} {unit} on this page, counting each side separately. "
+            f"Of those, {len(scan.edges) or 'none'} reached {threshold:g} pp.")
 
 
 def example_rows():
@@ -152,7 +187,7 @@ def main(argv=None):
         print("Fictional NBA player points. Jules Reed has the same 19.5 line in two games.")
         print("Friday: the reference is -110/-110. The other book offers Over +120.")
         print("Sunday: Over +150 belongs to a different event and has no Sunday reference.")
-        edges = compare_rows(example_rows(), "basketball_nba", "player_points", ["demo_reference"], args.edge)
+        scan = scan_rows(example_rows(), "basketball_nba", "player_points", ["demo_reference"], args.edge)
     else:
         if not args.sport or not args.market:
             parser.error("choose --example or supply a sport and market")
@@ -161,21 +196,29 @@ def main(argv=None):
             parser.error("set PARLAY_API_KEY for a metered request, or use --example")
         try:
             api = ParlayAPI(api_key=key)
-            edges = find_edges(api, args.sport, args.market,
-                               args.baseline or DEFAULT_BASELINES, args.edge)
+            scan = scan_page(api, args.sport, args.market,
+                             args.baseline or DEFAULT_BASELINES, args.edge)
         except (ParlayAPIError, ValueError) as error:
             print(f"Could not read the requested props: {error}", file=sys.stderr)
             return 1
 
-    if not edges:
-        print(f"No eligible same-event comparison reached {args.edge:g} pp in these rows.")
-    for edge in edges[:args.top]:
+    print(summary(scan, args.edge))
+    for edge in scan.edges[:args.top]:
         print(f"{edge.event} | {edge.player} | {edge.market} | {edge.period} | {edge.side} {edge.line:g}")
         print(f"  {edge.book} {edge.book_price:+d} implies {100 * edge.book_implied:.2f}%. "
               f"{edge.baseline_book} no-vig estimate {100 * edge.fair_prob:.2f}%. "
               f"Difference {edge.edge_pct:+.2f} pp.")
-    if api is not None and edges:
-        print(f"Quota: {api.last_quota}")
+    if api is not None:
+        quota = api.last_quota
+        remaining = quota.requests_remaining if quota else None
+        used = quota.requests_used if quota else None
+        last = quota.requests_last if quota else None
+        print(f"Credits remaining: {remaining if remaining is not None else 'unknown'} | "
+              f"Last request: {last if last is not None else 'unknown'} | "
+              f"Used: {used if used is not None else 'unknown'}")
+    if not scan.edges and (args.example or (args.sport, args.market) == ("basketball_nba", "player_points")):
+        print("NBA points walkthrough: https://github.com/JacobiusMakes/parlay-api-python/"
+              "tree/main/examples/nba-player-points#read-an-empty-scan")
     return 0
 
 
