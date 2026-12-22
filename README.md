@@ -23,11 +23,13 @@ ParlayAPI’s free [NBA odds endpoint](https://parlay-api.com/v1/try/basketball_
 returns up to five games with US moneylines in American odds. The first game’s
 scheduled start may have passed. This example finds the **earliest future start
 in the sample** and prints that matchup’s moneyline (`h2h`) prices and market
-times by sportsbook. It makes one request.
+times by sportsbook. If every reported start has passed, the same response
+can still tell you [how many pregame checks you would have needed](#how-many-requests-would-this-slate-take).
+The example makes one public request and never starts polling.
 
 ```python
 import json
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from urllib.request import urlopen
 
 url = "https://parlay-api.com/v1/try/basketball_nba/odds"
@@ -43,6 +45,7 @@ if type(count) is not int or count != len(games):
 
 now = datetime.now(timezone.utc)
 next_start = None
+starts = []
 for game in games:
     if not isinstance(game, dict) or game.get("sport_key") != "basketball_nba":
         raise ValueError("Expected an NBA game")
@@ -53,7 +56,8 @@ for game in games:
         raise ValueError("Missing scheduled start")
     # %z requires a time zone, such as Z (UTC) or -05:00.
     fmt = "%Y-%m-%dT%H:%M:%S.%f%z" if "." in stamp else "%Y-%m-%dT%H:%M:%S%z"
-    start = datetime.strptime(stamp, fmt)
+    start = datetime.strptime(stamp, fmt).astimezone(timezone.utc)
+    starts.append(start)
     if start > now and (next_start is None or start < next_start):
         next_start, matchup = start, game
 
@@ -68,11 +72,19 @@ if next_start is not None:
                     print(" ", side["name"], side["price"])
 elif games:
     print("No future start reported in this sample.")
+    if starts:
+        # One check on each UTC minute in [start - 1 hour, start).
+        checks = set()
+        for start in starts:
+            end = start.replace(second=0, microsecond=0)
+            if end < start:
+                end += timedelta(minutes=1)
+            checks.update(end - timedelta(minutes=i) for i in range(1, 61))
+        print("Reported starts", len(starts))
+        print("Separate minute checks", 60 * len(starts))
+        print("Shared NBA board checks", len(checks))
+        print("Credits for 20 repeats at one credit per check", 20 * len(checks))
 ```
-
-**Games in the sample but no future start?** Each game’s scheduled time has
-arrived or its start is unconfirmed. Other games may fall outside this sample.
-A scheduled time alone cannot tell you whether a game is live.
 
 Compare the times beside two sportsbooks. They can differ even in one response.
 A market time describes that market’s last update and cannot tell you whether
@@ -83,6 +95,32 @@ For HTTP 429, wait for the shared limit to reset before trying again.
 
 [Start an NBA moneyline project with a free account](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%23project&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_no_key&utm_content=nba_market_times)
 when you need to choose your own filters. Check your plan and credit cost before sending a keyed request.
+
+### How many requests would this slate take?
+
+A late-night run on December 22, 2026 at 03:56 UTC returned five games and no
+future start. The reported starts were 00:10, 00:11, 00:40, 03:10 and
+03:30 UTC. The code above skips past prices. It can still use those times
+to price a schedule for a similar night.
+
+Suppose you check once a minute for the hour before each scheduled start.
+Five separate loops would check **300 times**. One sport-wide request can
+serve all the games you follow at the same minute. The first three windows
+overlap into 90 minutes and the last two into 80, so **170 checks** cover
+the schedule. The gap between groups costs nothing if you pause polling.
+
+For one US NBA moneyline market, budget one credit per billable league call.
+Twenty repeats of that schedule would use **3,400 credits** before retries.
+[Price a rounded three-hour schedule on 20 nights](https://parlay-api.com/playground?sport=basketball_nba&markets=h2h&interval=1&hours=3&days=20&live=0&utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_slate_windows&utm_content=three_hours#plan)
+to allow ten extra minutes per night. That example uses **3,600 credits**
+and fits Starter. Switch to five minutes for **720 credits** within Free
+if your other usage fits. A slower check can miss a price change.
+
+The estimate uses only reported starts in the sample. A missing start,
+a game outside the sample or a reschedule can change your workload.
+A scheduled start doesn't confirm game status or price availability.
+The estimate assumes you can reuse one response across your own checks.
+It doesn't reconstruct earlier prices or guarantee a book will quote a game.
 
 Updating a scoreboard? One US NBA moneyline request per minute for six hours a night
 over 30 nights adds up to 10,800 requests. [Replay a two-minute price move at that cost](https://jacobiusmakes.github.io/parlayapi-collections/odds-api-cost/?via=python_scoreboard#schedule-v1/nba/1/6/30/1/h2h).
