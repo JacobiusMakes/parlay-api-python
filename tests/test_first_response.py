@@ -475,3 +475,71 @@ class PlayerPointSnapshots(unittest.TestCase):
         self.assertIn("```text\n" + result[2] + "```", docs)
         self.assertEqual(docs.count("points.py save "), 2)
         self.assertEqual(docs.count("--spend-3"), 2)
+
+
+class CreditWindowTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        import contextlib
+        import re
+        from pathlib import Path
+
+        cls.docs = (Path(__file__).resolve().parents[1] / "examples" / "first-response"
+                    / "README.md").read_text(encoding="utf-8")
+        code = re.findall(r"```python\n(.*?)\n```", cls.docs, re.S)
+        cls.example = {}
+        output = io.StringIO()
+        with contextlib.redirect_stdout(output), patch("urllib.request.urlopen") as network:
+            for block in code:
+                exec(compile(block, "first-response/README.md", "exec"), cls.example)
+            network.assert_not_called()
+        cls.demo = output.getvalue()
+
+    def test_cutoff_and_documented_totals(self):
+        self.assertIn("```text\n" + self.demo + "```", self.docs)
+        window = self.example["nba_window"]
+        self.assertEqual(window(2, 1), dict(checks_covered=0, checks_short=1, credits_left=2))
+        self.assertEqual(window(3, 1), dict(checks_covered=1, checks_short=0, credits_left=0))
+        self.assertEqual(window(560, 180)["credits_left"], 20)
+        self.assertEqual(window(560, 181, 5)["checks_covered"], 37)
+        for days, interval, credits, label in [(5, 5, 720, "Free"),
+                                                (28, 5, 4032, "Starter"),
+                                                (28, 1, 20160, "Pro")]:
+            checks = window(100000, days * 240, interval)["checks_covered"]
+            self.assertEqual(3 * checks, credits)
+            self.assertIn(f"| {checks:,} | {credits:,} | [{label}", self.docs)
+        for invalid in (None, -1, "0", True, 1.5):
+            with self.assertRaises(ValueError):
+                window(invalid)
+        for invalid in (0, -1, True, 2.5):
+            with self.assertRaises(ValueError):
+                window(123, minutes=invalid)
+            with self.assertRaises(ValueError):
+                window(123, interval=invalid)
+
+    def test_response_budget_is_local_and_does_not_reuse_the_last_charge(self):
+        check = self.example["remaining_window"]
+        client = ParlayAPI("fixture-key")
+        with self.assertRaises(ValueError):
+            check(client, 240, 1)
+        reply = io.BytesIO(b"[]")
+        reply.headers = {"x-requests-remaining": "560", "x-requests-last": "1"}
+        with patch("urllib.request.urlopen", return_value=reply) as transport:
+            client.odds("basketball_nba", markets="h2h")
+            self.assertEqual(check(client, 240, 1)["checks_short"], 54)
+            transport.assert_called_once()
+
+    def test_missing_malformed_or_exhausted_balance(self):
+        for raw in (None, "", "bad", "-1", "0"):
+            client = ParlayAPI("fixture-key")
+            reply = io.BytesIO(b"[]")
+            reply.headers = {} if raw is None else {"x-requests-remaining": raw}
+            with patch("urllib.request.urlopen", return_value=reply) as transport:
+                client.odds("basketball_nba")
+                check = self.example["remaining_window"]
+                if raw == "0":
+                    self.assertEqual(check(client, 240, 1)["checks_short"], 240)
+                else:
+                    with self.assertRaises(ValueError):
+                        check(client, 240, 1)
+                transport.assert_called_once()
