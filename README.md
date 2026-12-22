@@ -11,6 +11,8 @@ uses **4,800** and fits Starter. These estimates exclude retries and other usage
 You can inspect the code without a key. Running it makes one keyed request.
 Already have a key? [Export the NBA spreads once](#continue-with-your-own-account).
 
+**Two credits left and the next NBA call fails?** [Check how many full requests still fit](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response#how-many-nba-checks-are-left) using the balance from a successful Python response. A three-market request can stop with credits still on the key.
+
 **Modeling NBA player props?** [Check recent player points row counts by sportsbook](examples/nba-player-points/)
 with your key for zero credits, or [budget six hours of checks](examples/nba-player-points/#how-many-nba-props-checks-fit-in-a-month).
 With a saved response, [find a line, price and update time](examples/nba-player-points/#check-one-saved-page-before-another-request)
@@ -467,7 +469,7 @@ except ParlayAPIError as error:
     print(type(error).__name__)
 ```
 
-[Diagnose six first-response outcomes](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response), including an exhausted allowance, a plan lookback, an empty selection and a stale market timestamp.
+[Diagnose six first-response outcomes](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response), including a credit shortfall, a plan lookback, an empty selection and a stale market timestamp.
 
 Practice choosing a next check with the
 [offline first-response rehearsal](https://github.com/JacobiusMakes/parlayapi-notebooks/tree/main/labs/response-triage).
@@ -477,6 +479,9 @@ runs without keys or API requests.
 
 After a successful SDK request, `client.last_quota` contains the returned usage
 headers. Header fields may be `None` when the service does not provide them.
+Read it immediately after success. A failed request can leave the previous
+response’s values in place. [Estimate how much of tonight’s schedule fits](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response#how-many-nba-checks-are-left)
+before restarting a polling loop.
 
 Practice a disconnect, duplicate update and reconnect using the [offline WebSocket replay](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/websocket-replay).
 It runs with Python alone and includes a fictional price trace.
