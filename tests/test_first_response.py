@@ -202,7 +202,7 @@ class PointsExample(unittest.TestCase):
         root = Path(__file__).resolve().parents[1]
         cls.run_example = staticmethod(runpy.run_path(str(root / "examples/nba-player-points/check.py"))["main"])
 
-    def invoke(self, args, body=None, status=200, key="demo-credential", length=0, failure=False):
+    def invoke(self, args, body=None, status=200, key="demo-credential", length=0, failure=False, extra=""):
         from contextlib import redirect_stdout, redirect_stderr
         import os
 
@@ -220,12 +220,69 @@ class PointsExample(unittest.TestCase):
         if "--coverage" in args and key.strip():
             factory.assert_called_once_with("parlay-api.com", timeout=12)
             conn.request.assert_called_once_with(
-                "GET", "/v1/sports/basketball_nba/props/coverage?markets=player_points&limit=50",
+                "GET", "/v1/sports/basketball_nba/props/coverage?markets=player_points&limit=50" + extra,
                 headers={"X-API-Key": key, "Accept": "application/json"})
             conn.close.assert_called_once()
         else:
             factory.assert_not_called()
         return result, out.getvalue(), err.getvalue()
+
+    def test_monthly_page_breakpoints(self):
+        from urllib.parse import parse_qsl, urlsplit
+
+        for pages, tier in [(333, "free"), (334, "starter"), (6666, "starter"),
+                            (6667, "pro"), (33333, "pro"), (33334, "business")]:
+            out = self.invoke(["--checks", str(pages), "--days", "1"])[1]
+            self.assertIn("Smallest full monthly allowance: " + tier.title(), out)
+            link, = [s for s in out.split() if s.startswith("https://parlay-api.com/signup?")]
+            expected = dict(utm_source="python_sdk", utm_medium="example",
+                            utm_campaign="nba_points_budget", utm_content="offline_" + tier)
+            if tier != "free":
+                expected.update(tier=tier, billing_interval="month")
+            self.assertEqual(dict(parse_qsl(urlsplit(link).query)), expected)
+        out = self.invoke(["--checks", "360", "--days", "10", "--pages", "2"])[1]
+        self.assertIn("21,600 credits", out)
+        self.assertIn("Starter fits up to 333 complete checks per day", out)
+        self.assertIn("tier=pro&billing_interval=month", out)
+        huge = self.invoke(["--checks", "86400", "--pages", "10000"])[1]
+        self.assertIn("Above the listed", huge)
+        self.assertNotIn("signup", huge)
+
+    def test_filtered_coverage_budget(self):
+        for book in ("draftkings", "fanduel"):
+            data = {"sport_key": "basketball_nba", "sources": [{"bookmaker": book, "api_visible_rows": 2}]}
+            args = ["--coverage", "--book", book, "--player", "Ari & Vale", "--days", "10", "--checks", "360"]
+            extra = "&bookmakers=" + book + "&player=Ari+%26+Vale"
+            result, out, err = self.invoke(args, data, extra=extra)
+            self.assertEqual((result, err), (0, ""))
+            self.assertIn(book + ": 2", out)
+            self.assertNotIn("Ari", out)
+            self.assertIn("utm_content=coverage_starter", out)
+            self.assertNotIn(book, out.split("signup?")[1])
+            for response in (dict(data, sources=[]),
+                             dict(data, sources=[{"bookmaker": book, "api_visible_rows": 51}]),
+                             dict(data, sources=[{"bookmaker": book, "api_visible_rows": 0}]),
+                             dict(data, sources=[{"bookmaker": "other", "api_visible_rows": 1}])):
+                result, out, err = self.invoke(args, response, extra=extra)
+                self.assertNotIn("signup", out)
+                self.assertTrue(result or "No visible rows" in out)
+            for status in (403, 429, 503):
+                result, out, err = self.invoke(args, data, status=status, extra=extra)
+                self.assertNotIn("signup", out)
+                self.assertTrue(result)
+
+    def test_invalid_player_does_not_send_a_request(self):
+        from contextlib import redirect_stderr, redirect_stdout
+        import os
+
+        for player in ("  ", "%", "a_b", "x" * 81, "demo-credential", "Ari\nVale"):
+            out = io.StringIO()
+            with patch.dict(os.environ, {"PARLAY_API_KEY": "demo-credential"}), \
+                    patch("http.client.HTTPSConnection") as factory, redirect_stderr(out), redirect_stdout(out):
+                self.assertEqual(self.run_example(["--coverage", "--player", player]), 1)
+            factory.assert_not_called()
+            self.assertNotIn("demo-credential", out.getvalue())
+            self.assertNotIn("signup", out.getvalue())
 
     def test_cost_examples_are_offline(self):
         self.assertIn("180 credits", self.invoke([])[1])

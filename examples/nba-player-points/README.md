@@ -43,6 +43,24 @@ These commands only calculate totals. They never schedule requests. Use `--pages
 
 [Compare two schedules without a key](https://jacobiusmakes.github.io/parlayapi-sheets/nba-props-budget/) or [review current prices and access](https://parlay-api.com/pricing). The table uses full monthly allowances as of December 15, 2026. Check the market below before choosing a plan.
 
+### When does one more page change the plan?
+
+Say your model checks FanDuel every minute for six hours on ten nights. You also
+want DraftKings. If both books fit on one page, you can still use one request per
+check. If you make two separate requests or need a second page, count both.
+
+```sh
+python3 check.py --checks 360 --days 10 --pages 2
+python3 check.py --checks 333 --days 10 --pages 2
+```
+
+At 360 checks a night, the second page takes you from **10,800 credits on Starter**
+to **21,600 on Pro**. At 333 checks a night the two-page total is **19,980**,
+leaving 20 credits on Starter. One more check each night would put you over.
+The script prints the smallest full monthly allowance that fits, the remaining
+credits and a signup link. The estimate assumes no other calls this billing month.
+It never reads your account or changes your plan.
+
 ## 2. Check the market once
 
 [Get a free key](https://parlay-api.com/signup?utm_source=github&utm_medium=python_example&utm_campaign=nba_props_check) if needed. [Set PARLAY_API_KEY privately](https://parlay-api.com/getting-started) in your terminal. Keep it out of source files and chats.
@@ -58,6 +76,22 @@ This makes **one** authenticated GET, with no redirects or automatic retry. Your
 ```
 
 The output lists each bookmaker and its reported count of visible rows. A zero can reflect the limit or the current board. Counts can be cached for up to 120 seconds. A positive count cannot establish a specific player, a priced side or what will appear on the next page. An error leaves the result unknown.
+
+### Check the same book and player you plan to request
+
+For the FanDuel example below, replace `Player Name` with a partial name
+or leave out `--player` to check the book as a whole. Choose `draftkings`
+instead for a DraftKings request.
+
+```sh
+python3 check.py --coverage --book fanduel --player "Player Name" --checks 360 --days 10
+```
+
+This still makes just one zero-credit coverage request. The last two numbers
+describe your planned schedule. A positive row count shows the monthly comparison
+for that schedule. A zero, an empty response or an error gives you no signup
+prompt. The link contains no player, book, key or usage figure. Use the same
+filters on a later paid request. A partial name may match several players.
 
 ## 3. Decide whether to spend three credits
 
@@ -149,7 +183,7 @@ It cannot establish that a sportsbook took a market down.
 ### Optional paid steps for a future game
 
 **Each save requests one page for 3 credits, including an empty page. Two successful
-saves cost 6 credits.** Use the coverage check above and check [your balance](https://parlay-api.com/dashboard)
+saves cost 6 credits.** Use the [matching coverage check](#check-the-same-book-and-player-you-plan-to-request) and check [your balance](https://parlay-api.com/dashboard)
 first. Keep your key in `PARLAY_API_KEY` on your own machine. Use a private folder
 outside source control. The command creates a new file and refuses to overwrite one.
 
