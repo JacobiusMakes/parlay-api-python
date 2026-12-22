@@ -135,6 +135,34 @@ class PublicNBAReadmeTests(unittest.TestCase):
                  self.game("2026-12-01T01:00:00Z", commence_time_reported=False), missing]
         self.assertEqual(self.run_example(self.sample(games)).splitlines(), [
             "Games in this sample 4", "No future start reported in this sample.",
+            "Reported starts 2", "Separate minute checks 120", "Shared NBA board checks 120",
+            "Credits for 20 repeats at one credit per check 2400",
+        ])
+
+    def test_after_tip_budget_merges_two_groups_and_never_prints_old_prices(self):
+        games = [self.game("2026-11-30T" + clock + ":00Z",
+                           bookmakers=[{"key": "old", "markets": [
+                               {"key": "h2h", "outcomes": [{"name": "Stars", "price": 937}]}]}])
+                 for clock in ("03:30", "00:10", "00:11", "03:10", "00:40")]
+        self.assertEqual(self.run_example(self.sample(games)).splitlines(), [
+            "Games in this sample 5", "No future start reported in this sample.",
+            "Reported starts 5", "Separate minute checks 300", "Shared NBA board checks 170",
+            "Credits for 20 repeats at one credit per check 3400",
+        ])
+
+    def test_shared_checks_use_whole_utc_minutes_even_across_midnight(self):
+        # First two starts are the same instant. The last one admits one more tick.
+        games = [self.game("2026-11-30T00:15:00Z"),
+                 self.game("2026-11-29T19:15:00-05:00"),
+                 self.game("2026-11-30T00:15:00.250Z")]
+        output = self.run_example(self.sample(games))
+        self.assertIn("Shared NBA board checks 61\n", output)
+        self.assertIn("Credits for 20 repeats at one credit per check 1220", output)
+
+    def test_unknown_starts_cannot_establish_zero_cost(self):
+        games = [self.game("2026-11-30T00:15:00Z", commence_time_reported=False)]
+        self.assertEqual(self.run_example(self.sample(games)).splitlines(), [
+            "Games in this sample 1", "No future start reported in this sample.",
         ])
 
     def test_bad_time_or_sport_anywhere_stops_before_printing(self):
