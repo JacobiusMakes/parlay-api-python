@@ -1,4 +1,5 @@
 import io
+import json
 from contextlib import redirect_stdout
 from pathlib import Path
 import sys
@@ -77,6 +78,52 @@ class PlayerPropComparisonTests(unittest.TestCase):
         api.props.return_value = {"error": "response unavailable"}
         with self.assertRaisesRegex(ValueError, "flat array"):
             example.find_edges(*args)
+
+    def test_one_page_diagnosis_and_balance_even_when_no_price_qualifies(self):
+        for rows, message in [
+            ([], "No rows returned on this page"),
+            ([self.friday], "No eligible two-sided reference"),
+            ([self.ref, self.sunday], "No price from another book matched"),
+            ([self.ref, self.friday, self.friday, self.sunday], "Compared 2 prices"),
+        ]:
+            with self.subTest(message=message):
+                response = io.BytesIO(json.dumps(rows).encode())
+                response.headers = {"X-Requests-Remaining": "0", "X-Requests-Last": "3"}
+                with patch("urllib.request.urlopen", return_value=response) as transport, \
+                     redirect_stdout(io.StringIO()) as output:
+                    self.assertEqual(example.main(["basketball_nba", "player_points", "--edge", "5",
+                                                   "--baseline", "demo_reference", "--api-key", "fixture-key"]), 0)
+                transport.assert_called_once()
+                result = output.getvalue()
+                self.assertIn(message, result)
+                self.assertIn("Credits remaining: 0", result)
+                self.assertIn("Last request: 3", result)
+                self.assertNotIn("fixture-key", result)
+                self.assertIn("#read-an-empty-scan", result)
+                self.assertEqual("none reached 5 pp" in result, message.startswith("Compared"))
+
+    def test_missing_headers_and_one_priced_side(self):
+        response = io.BytesIO(json.dumps([self.ref, dict(self.friday, under_price=None)]).encode())
+        response.headers = {}
+        with patch("urllib.request.urlopen", return_value=response), redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(example.main(["basketball_nba", "player_points", "--baseline", "demo_reference",
+                                           "--api-key", "fixture-key"]), 0)
+        self.assertIn("Compared 1 price ", output.getvalue())
+        self.assertIn("Credits remaining: unknown", output.getvalue())
+        self.assertIn("Difference +4.55 pp", output.getvalue())
+        self.assertNotIn("#read-an-empty-scan", output.getvalue())
+
+    def test_offline_threshold_and_unrelated_sport(self):
+        with patch("urllib.request.urlopen", side_effect=AssertionError("unexpected transport")), \
+             redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(example.main(["--example", "--edge", "5"]), 0)
+        self.assertIn("Compared 2 prices", out.getvalue())
+        self.assertIn("none reached 5 pp", out.getvalue())
+        self.assertNotIn("Credits remaining", out.getvalue())
+        with patch.object(example.ParlayAPI, "props", return_value=[]), redirect_stdout(io.StringIO()) as out:
+            self.assertEqual(example.main(["baseball_mlb", "pitcher_strikeouts", "--api-key", "fixture-key"]), 0)
+        self.assertIn("No rows returned on this page", out.getvalue())
+        self.assertNotIn("#read-an-empty-scan", out.getvalue())
 
     def test_offline_cli(self):
         with patch("urllib.request.urlopen", side_effect=AssertionError("unexpected transport")), \

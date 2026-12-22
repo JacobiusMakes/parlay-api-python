@@ -1,6 +1,6 @@
 # NBA player props API in Python
 
-**How do I check for player points without spending my monthly credits?** Use the coverage route first. It takes an account key and uses zero credits. The coverage script, `check.py`, never requests a paid page. Only the separate `points.py save` command spends credits. Game moneylines use a different endpoint.
+**How do I check for player points without spending my monthly credits?** Use the coverage route first. It takes an account key and uses zero credits. The coverage script, `check.py`, never requests a paid page. The separate `points.py save` command and keyed scanner runs spend credits. Game moneylines use a different endpoint.
 
 [Jump to the two-price example](#compare-two-nba-player-points-prices) to try it without a key.
 
@@ -96,6 +96,50 @@ filters on a later paid request. A partial name may match several players.
 ## 3. Decide whether to spend three credits
 
 Choose one way to get a page. The [player props guide](https://parlay-api.com/player-props-api#quickstart) shows the separate `/props` request. The optional save command below makes that request for one book. A successful page costs three credits even if empty. Inspect the player, book, market, side, line and price. To check one sportsbook, apply the same bookmaker filter to coverage and prices. Save the response privately. On a second check, compare only matching selections and distinguish a changed line from a changed price.
+
+## Read an empty scan
+
+Friday and Sunday, same player, same 19.5 points line. Why does the scanner
+ignore Sunday's better price? Try [the scanner](../ev_scanner.py) twice from the
+repository root with the Python SDK installed. Both commands use fictional rows
+and work offline.
+
+```sh
+python3 examples/ev_scanner.py --example
+python3 examples/ev_scanner.py --example --edge 5
+```
+
+Friday's reference book prices both sides at −110. Removing the margin gives
+the over a 50% estimate. Another book's +120 implies 45.45%, a **4.55 percentage
+point** difference. That clears the default 3 points and misses 5. Sunday's
++150 belongs to another game with no matching reference. Both runs compared
+the same two Friday prices, one over and one under.
+
+If a real scan comes up empty, read the summary before spending another three credits.
+
+| Scanner result | What to check |
+| --- | --- |
+| No rows on this page | [Check coverage](#2-check-the-market-once) for NBA player points with your key at zero credits. A single page can miss a player. |
+| No eligible two-sided reference | Check your baseline book has over and under prices for the same selection. Conflicting quotes or incomplete identifiers can rule it out. |
+| No matching price from another book | Look at the game ID, player, market, period and line. A 20.5 price cannot fill a gap at 19.5. |
+| Compared prices, none reached the cutoff | The comparison ran. Changing the cutoff on the same rows can change the result. |
+
+A keyed scan reads one page. Each successful page costs three credits, even
+with zero qualifying prices. Divide the printed credits remaining by three
+and round down to budget more one-page checks. If the balance is unknown,
+check [your dashboard](https://parlay-api.com/dashboard).
+
+For example, checking every five minutes on 12 nights in one billing month
+gives you two options if one page per check covers your selections.
+
+* **Two hours a night** uses 24 × 12 = 288 checks, or **864 credits**.
+  [Free signup](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=example&utm_campaign=nba_scan_result&utm_content=free_2h) includes 1,000 monthly credits.
+* **Four hours a night** uses 48 × 12 = 576 checks, or **1,728 credits**.
+  [Starter monthly signup](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=nba_scan_result&utm_content=starter_4h) includes 20,000 monthly credits.
+
+Already signed up? [Review billing](https://parlay-api.com/dashboard/billing)
+after accounting for extra pages, billable retries and other requests.
+The scanner runs once. Check quote times and settlement rules separately.
 
 ## Compare two NBA player points prices
 
