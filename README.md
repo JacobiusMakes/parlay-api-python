@@ -566,6 +566,12 @@ The repository also contains:
 These additional files are repository examples. Download or clone them separately;
 `pip install parlay-api` does not create an `examples` directory.
 
+## Is your model better than the closing line?
+
+[closing-line-value](https://github.com/JacobiusMakes/closing-line-value) scores your forecasts against
+the no-vig closing price with Brier and log loss. It is one Python file, and its examples use
+fictional data and need no key.
+
 ## License and data use
 
 The software is MIT licensed; see
