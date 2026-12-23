@@ -82,7 +82,8 @@ class ParlayAPI:
     Args:
         api_key: Your ParlayAPI key, or omit it. Optional since 0.3.1: the
             keyless endpoints (sports, status, live board) work without one, so
-            you can explore before signing up. Falls back to $PARLAYAPI_KEY.
+            you can explore before signing up. Falls back to $PARLAY_API_KEY,
+            then $PARLAYAPI_KEY.
         base_url: Override for testing or self-hosted instances.
         timeout: Request timeout in seconds.
         user_agent: Custom User-Agent header.
@@ -103,13 +104,18 @@ class ParlayAPI:
         need no key at all. The MCP server has always been keyless-first; this
         brings the SDK in line, so someone can explore and *then* sign up.
 
-        Falls back to the PARLAYAPI_KEY environment variable when no key is
-        passed. Keyed calls still raise InvalidAPIKeyError when no key is
+        When no key is passed, reads the PARLAY_API_KEY environment variable,
+        then the older PARLAYAPI_KEY. Keyed calls still raise InvalidAPIKeyError when no key is
         available, so authenticated endpoints fail with the same clear error as
         before, just at call time instead of construction time. Passing a key
         positionally keeps working exactly as it did.
         """
-        api_key = api_key or os.environ.get("PARLAYAPI_KEY") or ""
+        api_key = (
+            api_key
+            or os.environ.get("PARLAY_API_KEY", "").strip()
+            or os.environ.get("PARLAYAPI_KEY")
+            or ""
+        )
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.timeout = timeout
