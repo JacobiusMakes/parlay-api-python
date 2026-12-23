@@ -1,5 +1,30 @@
 # parlay-api
 
+Python SDK for ParlayAPI: sports odds and player props (including PrizePicks, Underdog, DraftKings and FanDuel) from about 30 sportsbooks, exchanges and fantasy apps, as plain lists and dicts.
+
+Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
+
+```sh
+python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.6/parlay_api-0.3.6-py3-none-any.whl
+export PARLAYAPI_KEY=your_key   # free at https://parlay-api.com/signup
+```
+
+```python
+from parlay_api import ParlayAPI
+
+client = ParlayAPI()  # reads PARLAYAPI_KEY
+games = client.odds("basketball_nba", bookmakers=["draftkings", "fanduel"])  # 1 credit
+props = client.props("basketball_nba", markets=["player_points"],
+                     bookmakers=["prizepicks", "underdog"])  # 3 credits
+print(len(games), "games,", len(props), "prop rows")
+```
+
+Using an AI assistant instead? The [MCP server](https://github.com/JacobiusMakes/parlay-api-mcp#claude-code) connects to Claude Code with one command.
+
+Not included: live Pinnacle odds (a delayed pregame feed only), in-play bet365 or Caesars, Kalshi game prices for NBA, NFL, NHL or college games, and bet placement.
+
+## Examples and guides
+
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
 no runtime dependencies and includes a one-request odds-to-CSV starter.
 
