@@ -1,7 +1,7 @@
 {
   "$schema": "https://context7.com/schema/context7.json",
-  "projectTitle": "ParlayAPI Python SDK",
-  "description": "Python client and CSV starter for ParlayAPI sports data. Run one public odds sample, compare saved moneyline responses, or make an authenticated request with your own account.",
+  "projectTitle": "ParlayAPI Sports Odds API (Python)",
+  "description": "Sports betting odds API for Python: moneylines, spreads, totals, player props and prediction market prices from about 30 sportsbooks, exchanges and fantasy apps. Free key, 1,000 credits a month.",
   "excludeFolders": [
     ".github",
     "tests"
@@ -10,6 +10,10 @@
     "Use the GitHub wheel linked in the current README for its examples. Check the version installed from PyPI separately.",
     "For a first keyless CSV, pass --sport basketball_nba. A successful header-only CSV contains zero usable observations for that request.",
     "Before calling an account method with an explicit credential, check that PARLAY_API_KEY contains a nonblank value. Keep the credential in the local environment.",
-    "For migrations, compare actual event IDs, requested markets and filters, returned fields, timestamps and request costs. The repository includes an offline comparison."
+    "For migrations, compare actual event IDs, requested markets and filters, returned fields, timestamps and request costs. The repository includes an offline comparison.",
+    "Send the key in the X-API-Key header from server side code; never ship it to a browser.",
+    "Name bookmakers and markets for player props; unfiltered responses are large.",
+    "Free is 1,000 credits a month with no card; Starter is 5 USD for 20,000 credits. Current limits: https://parlay-api.com/v1/meta/limits",
+    "Player prop closing lines start in 2026. Do not assume older history exists; see https://parlay-api.com/historical-coverage"
   ]
 }

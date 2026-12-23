@@ -23,6 +23,22 @@ Using an AI assistant instead? The [MCP server](https://github.com/JacobiusMakes
 
 Not included: live Pinnacle odds (a delayed pregame feed only), in-play bet365 or Caesars, Kalshi game prices for NBA, NFL, NHL or college games, and bet placement.
 
+## Build an odds dashboard
+
+One file, no framework, nothing to install: [examples/odds_dashboard.py](examples/odds_dashboard.py) serves NBA
+moneylines by sportsbook on http://127.0.0.1:8000, keeps the key on your computer and asks the API at most once a
+minute while the page is open (1 credit each time, so up to 60 an hour). It is for your own use; public display of
+odds needs a separate agreement (see the [Terms](https://parlay-api.com/terms)).
+
+```sh
+curl -O https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/odds_dashboard.py
+export PARLAY_API_KEY=your_key    # free at https://parlay-api.com/signup
+python3 odds_dashboard.py
+```
+
+For PrizePicks, Underdog and Sleeper player lines, see the two pick'em programs in the next section:
+[pickem_gap.py](examples/pickem_gap.py) and [pickem_sides.py](examples/pickem_sides.py).
+
 ## Is there a PrizePicks or Underdog API?
 
 We know of no public developer API from PrizePicks or Underdog. ParlayAPI is an independent
