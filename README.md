@@ -437,8 +437,10 @@ else:
         print(event.get("id"), event.get("home_team"), event.get("away_team"))
 ```
 
-For existing integrations, `ParlayAPI()` also accepts the legacy `PARLAYAPI_KEY`
-environment variable. The command-line starter uses `PARLAY_API_KEY` only.
+In the repository version of the Python client, `ParlayAPI()` with no argument reads
+`PARLAY_API_KEY`, then the older `PARLAYAPI_KEY`. Release 0.3.3 on PyPI reads only
+`PARLAYAPI_KEY`, so pass `api_key=` as above. The command-line starter uses
+`PARLAY_API_KEY` only.
 
 ### Check game-line coverage before spending credits
 
