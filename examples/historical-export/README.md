@@ -37,3 +37,37 @@ python load_csv.py /path/to/your/export.csv private-snapshot.sqlite
 ```
 
 The ParlayAPI daily prop export is `GET /v1/historical/closing-lines.csv`. It accepts one UTC date per request. Choose the date and filters before using your own account. Preserve the request scope and the response headers `X-Export-Rows` and `X-Export-Credits` with your private source file. A result at the requested limit may represent part of the day. Keep the CSV and database in a private working directory. [Historical coverage](https://parlay-api.com/historical-coverage?utm_source=github&utm_medium=workshop&utm_campaign=historical_export_sqlite) · [Data-use terms](https://parlay-api.com/terms)
+
+## Did all the player prop rows arrive?
+
+A download that stops right after a complete row can look like a valid CSV. Compare the imported records with the **X-Row-Count** header from that same successful response. The header excludes the column names. A quoted player name can contain a newline, so counting lines in a text editor can mislead you.
+
+Try this offline with the three practice records. The first command simulates an export that should have contained four records. Run the commands separately.
+
+```sh
+python load_csv.py practice.csv checked.sqlite --expected-rows 4
+```
+
+You should see “Expected 4 rows, found 3” and no new database. Now use the correct count and simulate a request capped at three rows.
+
+```sh
+python load_csv.py practice.csv checked.sqlite --expected-rows 3 --limit 3 --export-credits 1 --monthly-exports 30
+```
+
+The import succeeds and warns that the request hit its limit. All three records arrived, but more could exist at the source. A matching count alone cannot detect a duplicated row replacing another, prove that both sides have prices or establish complete coverage.
+
+For a real download, check the HTTP status, CSV content type and transfer completion first. Use the row count, request limit and **X-Export-Credits** from your own request. The importer takes those numbers directly and never needs an API key. A header-only export can still cost one credit. Inspect the file you have before requesting it again, since another download can incur another charge.
+
+## How much history fits my plan?
+
+For an NBA player prop model, check both **how far back** you need to go and **how many credits** the downloads use. Start with the [free archive lookup](https://parlay-api.com/historical-coverage). Look up the sport and source, then confirm the actual market, player and date on a small sample within your access window. A date span can have gaps.
+
+These examples assume no other calls, a 30-day month and the same charge per export each time. Substitute your own observed debit. For varying days, add the individual charges.
+
+| Example workload | Monthly estimate | Plan that fits |
+| --- | ---: | --- |
+| Collect yesterday’s file every day at 1 credit each | 30 credits | [Free](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=example&utm_campaign=prop_csv_check&utm_content=recent_daily) includes 1,000 credits and 48 hours of history |
+| Collect yesterday’s file every day at 40 credits each | 1,200 credits | [Starter monthly](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=prop_csv_check&utm_content=daily_volume) includes 20,000 credits and 168 hours |
+| Backfill the last 14 completed UTC dates once at 1 credit each | 14 credits | [Pro monthly](https://parlay-api.com/signup?tier=pro&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=prop_csv_check&utm_content=two_week_history) includes 100,000 credits and 720 hours |
+
+The last example costs fewer credits than the first, but the oldest date is outside both Free and Starter. If you already collect each day and store it privately, you may have the history you need. Check [current pricing and access](https://parlay-api.com/pricing) or [manage an existing subscription](https://parlay-api.com/dashboard/billing). A longer lookback cannot fill a missing market.
