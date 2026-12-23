@@ -18,6 +18,10 @@ with your key for zero credits, or [budget six hours of checks](examples/nba-pla
 With a saved response, [find a line, price and update time](examples/nba-player-points/#check-one-saved-page-before-another-request)
 or [compare two player prices offline](examples/nba-player-points/#compare-two-nba-player-points-prices).
 
+**Backtesting historical player props?** [Check a saved CSV before training](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/historical-export#did-all-the-player-prop-rows-arrive).
+Try a file that ends on a complete row but comes up one record short, then compare
+a daily collection schedule with a two-week backfill. The exercise runs offline.
+
 ## Test NBA odds in Python without an API key
 
 Run this in Python 3.9+ before installing the SDK or creating an account.
