@@ -42,12 +42,14 @@ python3 pickem_sides.py           # what sportsbook prices say about each app li
 Lines of output in this shape (the players and numbers here are fictional):
 
 ```
-Alex Sample              player_points    prizepicks 20.5 (20s), underdog 21.5 (31s), sleeper 20.5 (12s)
-Alex Sample              player_points    prizepicks  20.5  books: over 54% (2)
-Blair Example            player_points    sleeper     14.5  books' main line 15.5 (2)
+Alex Sample              player_points    prizepicks 20.5 (20s), underdog 21.5 (31s)  [2030-01-01 Away Club at Home Club]
+Alex Sample              player_points    prizepicks  20.5  books: over 54% (2)  [2030-01-01 Away Club at Home Club]
+Blair Example            player_points    sleeper     14.5  books' main line 15.5 (2)  [2030-01-01 Away Club at Home Club]
 ```
 
-Both default to NBA points; `--sport` and `--markets` change that. Where an app row shows +100,
+Both default to NBA points; `--sport` and `--markets` change that. Games that have started are
+left out, and known spellings of one stat (such as `player_pass_yds` and `player_passing_yards`)
+are joined. Where an app row shows +100,
 -100 and 50 percent, that is a placeholder and not a price. The sportsbook percent has the margin
 removed and is not a forecast. Players are matched by exact name, so some are missed. API data use
 is governed by the [Terms](https://parlay-api.com/terms). Not betting advice. 21+.
