@@ -1,0 +1,133 @@
+import contextlib
+import importlib.util
+import io
+import os
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+EXAMPLES = Path(__file__).resolve().parents[1] / "examples"
+
+
+def load(name):
+    spec = importlib.util.spec_from_file_location(name, EXAMPLES / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+gap, sides = load("pickem_gap"), load("pickem_sides")
+
+
+def row(app, line, player="Alex Sample", over=100, under=-100, age=10, **extra):
+    return {"bookmaker": app, "line": line, "player": player, "over_price": over,
+            "under_price": under, "age_seconds": age, "period": "FULL",
+            "market_key": "player_points", "canonical_event_id": "game1", **extra}
+
+
+def run(module, argv, env):
+    out, err = io.StringIO(), io.StringIO()
+    with patch.dict(os.environ, env, clear=True), contextlib.redirect_stdout(out), \
+            contextlib.redirect_stderr(err):
+        code = module.main(argv)
+    return code, out.getvalue(), err.getvalue()
+
+
+class Gap(unittest.TestCase):
+    def test_widest_first_and_single_app_left_out(self):
+        rows = [row("prizepicks", 20.5), row("underdog", 21), row("sleeper", 22.5),
+                row("prizepicks", 5.5, "Blair Example"), row("sleeper", 6, "Blair Example"),
+                row("underdog", 9.5, "Casey Demo")]
+        self.assertEqual([(g[0], g[1]) for g in gap.gaps(rows)],
+                         [(2.0, "Alex Sample"), (0.5, "Blair Example")])
+
+    def test_specials_combos_parts_and_old_rows_do_not_make_a_gap(self):
+        rows = [row("underdog", 20.5),
+                row("prizepicks", 30.5, odds_type="demon"),
+                row("prizepicks", 30.5, age=900),
+                row("prizepicks", 10.5, period="1H"),
+                row("prizepicks", 30.5, "Alex Sample + Blair Example"),
+                row("sleeper", 20.5, odds_type=None),
+                row("underdog", 40.5, "Alex Sample + Blair Example")]
+        self.assertEqual(gap.gaps(rows), [])
+
+    def test_a_moved_line_uses_the_row_seen_last(self):
+        rows = [row("prizepicks", 11.5, age=70), row("prizepicks", 12.5, age=15),
+                row("underdog", 12.5)]
+        self.assertEqual(gap.gaps(rows), [])
+
+
+class Sides(unittest.TestCase):
+    def test_margin_is_removed_at_the_apps_line(self):
+        rows = [row("prizepicks", 20.5),
+                row("draftkings", 20.5, over=-150, under=120),
+                row("fanduel", 20.5, over=-150, under=120),
+                row("betmgm", 25.5, over=300, under=-400),
+                row("caesars", 20.5, over=-110, under=None)]
+        priced, moved = sides.compare(rows)
+        self.assertEqual(len(priced), 1)
+        self.assertEqual(priced[0][:4] + priced[0][5:],
+                         ("Alex Sample", "player_points", "prizepicks", 20.5, 2))
+        self.assertAlmostEqual(priced[0][4], 0.6 / (0.6 + 100 / 220))
+        self.assertEqual(moved, [])
+
+    def test_no_price_at_the_line_shows_the_books_main_line(self):
+        rows = [row("underdog", 20.5),
+                row("draftkings", 22.5, over=-110, under=-110),
+                row("draftkings", 26.5, over=250, under=-350),
+                row("fanduel", 23.5, over=-115, under=-105)]
+        priced, moved = sides.compare(rows)
+        self.assertEqual(priced, [])
+        self.assertEqual(moved, [("Alex Sample", "player_points", "underdog", 20.5, 23.0, 2)])
+
+    def test_the_fifty_percent_on_an_app_row_is_never_counted_as_a_price(self):
+        rows = [row("prizepicks", 20.5), row("underdog", 20.5), row("sleeper", 20.5)]
+        self.assertEqual(sides.compare(rows), ([], []))
+
+
+class CommandLine(unittest.TestCase):
+    def test_without_a_key_nothing_is_sent(self):
+        for module in (gap, sides):
+            with patch("urllib.request.urlopen", side_effect=AssertionError("sent")):
+                code, out, err = run(module, [], {})
+            self.assertEqual(code, 2)
+            self.assertIn("Budget: 1 request, 3 credits.", out)
+            self.assertIn("No API key, so nothing was sent", err)
+            self.assertIn("https://parlay-api.com/signup", err)
+
+    def test_dry_run_shows_the_budget_and_sends_nothing(self):
+        for module in (gap, sides):
+            with patch("urllib.request.urlopen", side_effect=AssertionError("sent")):
+                code, out, _ = run(module, ["--dry-run"], {"PARLAY_API_KEY": "fixture"})
+            self.assertEqual((code, "3 credits" in out), (0, True))
+
+    def test_one_request_with_the_key_in_a_header_and_the_cost_shown(self):
+        for module in (gap, sides):
+            sent = []
+
+            def reply(request, timeout):
+                sent.append(request)
+                response = io.BytesIO(b"[]")
+                response.headers = {"X-Requests-Last": "3", "X-Requests-Remaining": "997"}
+                return response
+
+            with patch("urllib.request.urlopen", side_effect=reply):
+                code, out, _ = run(module, [], {"PARLAY_API_KEY": "fixture"})
+            self.assertEqual((code, len(sent)), (0, 1))
+            self.assertIn("Credits used: 3, left: 997.", out)
+            self.assertNotIn("fixture", sent[0].full_url)
+            self.assertIn("limit=10000", sent[0].full_url)
+            self.assertEqual(sent[0].unredirected_hdrs["X-api-key"], "fixture")
+
+    def test_an_api_error_is_shown_without_the_key(self):
+        error = sides.urllib.error.HTTPError("u", 429, "Too Many", {},
+                                             io.BytesIO(b'{"error":"LIMIT"}'))
+        with patch("urllib.request.urlopen", side_effect=error):
+            code, out, err = run(sides, [], {"PARLAY_API_KEY": "fixture"})
+        self.assertEqual(code, 1)
+        self.assertIn('429: {"error":"LIMIT"}', err)
+        self.assertNotIn("fixture", out + err)
+
+
+if __name__ == "__main__":
+    unittest.main()

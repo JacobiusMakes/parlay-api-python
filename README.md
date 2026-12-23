@@ -23,6 +23,35 @@ Using an AI assistant instead? The [MCP server](https://github.com/JacobiusMakes
 
 Not included: live Pinnacle odds (a delayed pregame feed only), in-play bet365 or Caesars, Kalshi game prices for NBA, NFL, NHL or college games, and bet placement.
 
+## Is there a PrizePicks or Underdog API?
+
+We know of no public developer API from PrizePicks or Underdog. ParlayAPI is an independent
+service, not run or endorsed by either app, that returns their player lines and Sleeper's from one
+route, `/v1/sports/{sport}/props`. Two programs use it. Each is one file with no dependencies,
+makes one request (3 credits) with your own key and prints that budget first:
+
+```sh
+curl -O https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/pickem_gap.py
+curl -O https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/pickem_sides.py
+python3 pickem_gap.py --dry-run   # budget only, sends nothing
+export PARLAY_API_KEY=your_key    # free at https://parlay-api.com/signup
+python3 pickem_gap.py             # where the apps differ on the same player and stat
+python3 pickem_sides.py           # what sportsbook prices say about each app line
+```
+
+Lines of output in this shape (the players and numbers here are fictional):
+
+```
+Alex Sample              player_points    prizepicks 20.5 (20s), underdog 21.5 (31s), sleeper 20.5 (12s)
+Alex Sample              player_points    prizepicks  20.5  books: over 54% (2)
+Blair Example            player_points    sleeper     14.5  books' main line 15.5 (2)
+```
+
+Both default to NBA points; `--sport` and `--markets` change that. Where an app row shows +100,
+-100 and 50 percent, that is a placeholder and not a price. The sportsbook percent has the margin
+removed and is not a forecast. Players are matched by exact name, so some are missed. API data use
+is governed by the [Terms](https://parlay-api.com/terms). Not betting advice. 21+.
+
 ## Examples and guides
 
 Python 3.9+ SDK for [ParlayAPI](https://parlay-api.com). The default install has
