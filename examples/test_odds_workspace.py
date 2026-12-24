@@ -104,7 +104,7 @@ class WorkspaceTests(unittest.TestCase):
         )
 
     def test_bruno_readme_names_the_sport_its_demo_requests(self):
-        bruno = Path(starter.__file__).resolve().parent / "bruno"
+        bruno = HERE / "bruno"  # repository files are not part of the installed package
         request = (bruno / "01 Public discovery" / "03 NBA moneyline demo.bru").read_text(encoding="utf-8")
         self.assertIn("/v1/try/basketball_nba/odds", request)
         readme = (bruno / "README.md").read_text(encoding="utf-8")
@@ -112,7 +112,7 @@ class WorkspaceTests(unittest.TestCase):
         self.assertNotIn("MLB", readme)
 
     def test_readme_states_the_sport_an_omitted_flag_selects(self):
-        readme = (Path(starter.__file__).resolve().parents[1] / "README.md").read_text(encoding="utf-8")
+        readme = (HERE.parent / "README.md").read_text(encoding="utf-8")
         text = " ".join(readme.split())
         self.assertEqual(starter.parse_args([]).sport, "basketball_nba")
         self.assertIn("Omitting `--sport` selects NBA in the repository version", text)

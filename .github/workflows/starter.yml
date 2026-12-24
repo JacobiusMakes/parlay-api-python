@@ -32,6 +32,7 @@ on:
       - 'tests/test_finals_forecast.py'
       - 'tests/test_prop_comparison.py'
       - 'examples/odds_workspace.py'
+      - 'examples/test_odds_workspace.py'
       - 'examples/odds-migration/**'
       - 'examples/websocket_stream.py'
       - 'examples/websocket-replay/**'
