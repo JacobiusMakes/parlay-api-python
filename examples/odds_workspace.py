@@ -373,6 +373,36 @@ def validate_response(payload, args):
     return rows, issues
 
 
+def error_code(error):
+    """The service's machine code from an error body, only to choose a fixed message."""
+    try:
+        detail = json.loads(error.read(10_000)).get("detail")
+        return detail.get("error") if isinstance(detail, dict) else None
+    except (AttributeError, ValueError, TypeError, OSError):
+        return None
+
+
+def http_hint(status, code, full):
+    """A fixed sentence for a failed request. Nothing from the server is printed."""
+    if code in ("OUT_OF_USAGE_CREDITS", "CREDIT_LIMIT_REACHED"):
+        return (
+            ". Not enough credits are left this month for this request. Your reset date "
+            "and plans: https://parlay-api.com/dashboard"
+        )
+    if status == 429:
+        if full:
+            return ". Too many requests for your key right now. Wait, then run it once."
+        return (
+            ". The no-key demo's hourly limit for your network is used up. Wait, or run "
+            "--full with your own free key: https://parlay-api.com/signup"
+        )
+    if full:
+        return ". Check your key, allowance and request settings."
+    if status == 403:
+        return ". The anonymous demo request was denied; this endpoint does not require an API key."
+    return ". The no-key demo request failed. Check service availability and request settings."
+
+
 def fetch_payload(args, headers):
     request = Request(request_url(args), headers=headers)
     with build_opener(NoRedirect()).open(request, timeout=30) as response:
@@ -421,14 +451,7 @@ def main(argv=None, prog=None):
     except HTTPError as error:
         retry = error.headers.get("Retry-After") if error.headers else None
         suffix = " Retry-After: " + str(retry)[:80] if error.code == 429 and retry else ""
-        if args.full:
-            hint = ". Check your key, allowance and request settings."
-        elif error.code == 403:
-            hint = ". The anonymous demo request was denied; this endpoint does not require an API key."
-        else:
-            hint = (
-                ". The no-key demo request failed. Check service availability and request settings."
-            )
+        hint = http_hint(error.code, error_code(error), args.full)
         print(
             "Request failed: HTTP " + str(error.code) + hint + suffix,
             file=sys.stderr,
@@ -447,6 +470,13 @@ def main(argv=None, prog=None):
         )
         return 1
     sys.stdout.write(to_csv(rows))
+    if not (payload if args.full else payload["events"]):
+        print(
+            "No games returned for "
+            + args.sport
+            + ". It may be out of season or have nothing listed right now; try another --sport.",
+            file=sys.stderr,
+        )
     print(
         str(len(rows))
         + " source rows exported; "

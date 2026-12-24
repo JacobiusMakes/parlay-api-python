@@ -401,12 +401,11 @@ class ParlayAPI:
         """
         return self._request(f"/v1/sports/{sport_key}/props/markets")
 
-    def futures(self, sport_key: str) -> dict:
-        """Futures and outright markets grouped by competition.
+    def futures(self, sport_key: str) -> list[dict]:
+        """Futures and outright markets (champion, division, MVP). 5 credits.
 
-        Pulls Pinnacle's outrights (championship winners, division
-        winners, MVP races) plus Polymarket prediction-market futures
-        when active.
+        Returns one entry per market and bookmaker, each with ``selections``.
+        The list is empty when nothing is listed for the sport.
         """
         return self._request(f"/v1/sports/{sport_key}/futures")
 
@@ -442,12 +441,13 @@ class ParlayAPI:
         min_edge: float = 2.0,
         markets: str | Iterable[str] | None = None,
     ) -> list[dict]:
-        """Positive-EV bets vs a sharp book's no-vig fair line.
+        """Positive-EV bets vs a baseline book's no-vig fair line.
 
-        Compares each soft book against the no-vig fair probability from a
-        sharp book (default Pinnacle). Three-way soccer markets use a
-        dedicated no-vig pass over home/draw/away, so +EV on the draw
-        surfaces too. ``min_edge`` is a percent (e.g. ``3`` for 3%).
+        ``sharp_book`` is the preferred baseline. The default, ``pinnacle``,
+        is not served live, so the service uses the next book on its fallback
+        list; each row's ``sharp_book`` names the one used. Three-way soccer
+        markets use a dedicated no-vig pass over home/draw/away, so +EV on the
+        draw surfaces too. ``min_edge`` is a percent (e.g. ``3`` for 3%).
         """
         params: dict[str, Any] = {"sharpBook": sharp_book, "minEdge": min_edge}
         if markets is not None:

@@ -332,6 +332,32 @@ class WorkspaceTests(unittest.TestCase):
             opener.open.assert_called_once()
             self.assertTrue(error.closed)
 
+    def test_credit_and_rate_limit_failures_use_plain_fixed_words(self):
+        cases = (
+            (["--full"], 403, "CREDIT_LIMIT_REACHED", "Not enough credits"),
+            (["--full"], 403, "OUT_OF_USAGE_CREDITS", "Not enough credits"),
+            (["--full"], 429, "EXCEEDED_FREQ_LIMIT", "Too many requests"),
+            ([], 429, "", "hourly limit"),
+        )
+        for args, status, service_code, words in cases:
+            body = json.dumps({"detail": {"error": service_code, "message": "server words"}})
+            error = HTTPError(
+                "https://example.invalid", status, "", {}, io.BytesIO(body.encode())
+            )
+            code, stdout, stderr, _ = self.run_cli(
+                args, error=error, environ={"PARLAY_API_KEY": "offline-placeholder"}
+            )
+            self.assertEqual((code, stdout), (1, ""))
+            self.assertIn(words, stderr)
+            self.assertNotIn("server words", stderr)
+
+    def test_empty_board_names_the_sport(self):
+        code, _, stderr, _ = self.run_cli(
+            ["--sport", "baseball_mlb"], body=b'{"demo":true,"events":[]}'
+        )
+        self.assertEqual(code, 0)
+        self.assertIn("No games returned for baseball_mlb", stderr)
+
     def test_demo_and_full_403_diagnostics_distinguish_authentication(self):
         for args in ([], ["--full"]):
             error = HTTPError(

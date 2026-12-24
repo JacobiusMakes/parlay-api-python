@@ -4,6 +4,11 @@ Using the [0.3.3 package on PyPI](https://pypi.org/project/parlay-api/0.3.3/)? [
 
 ## Unreleased
 
+- The command-line starter says in plain words when credits or a request limit run out,
+  and when a board has no games. Server text is still not printed.
+- The `ev` help no longer says that results are compared with Pinnacle, which is not served
+  live: each row names its baseline book. The `futures` help and type now say that it
+  returns a list.
 - `python -m parlay_api` and `examples/odds_workspace.py` ask for `basketball_nba` when
   `--sport` is omitted, with or without `--full`. 0.3.6 asks for `baseball_mlb`. Pass
   `--sport baseball_mlb` to keep the old board.

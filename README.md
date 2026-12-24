@@ -4,15 +4,27 @@ Python SDK for ParlayAPI: sports odds and player props (including PrizePicks, Un
 
 Free 1,000 credits a month, no card. Starter is $5 a month for 20,000 credits ([all plans](https://parlay-api.com/pricing)).
 
+Install it in a virtual environment (Python 3.9+; on Windows activate with `.venv\Scripts\activate`) and
+make one public NBA request without a key:
+
 ```sh
+python3 -m venv .venv
+. .venv/bin/activate
 python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.6/parlay_api-0.3.6-py3-none-any.whl
-export PARLAYAPI_KEY=your_key   # free at https://parlay-api.com/signup
+python -m parlay_api --sport basketball_nba > odds.csv
+```
+
+With your own key ([free signup](https://parlay-api.com/signup)):
+
+```sh
+export PARLAY_API_KEY=your_key
 ```
 
 ```python
+import os
 from parlay_api import ParlayAPI
 
-client = ParlayAPI()  # reads PARLAYAPI_KEY
+client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
 games = client.odds("basketball_nba", bookmakers=["draftkings", "fanduel"])  # 1 credit
 props = client.props("basketball_nba", markets=["player_points"],
                      bookmakers=["prizepicks", "underdog"])  # 3 credits
