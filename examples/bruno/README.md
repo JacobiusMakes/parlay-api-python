@@ -4,7 +4,7 @@
 
 Use the button to fetch this repository, then select the collection under `examples/bruno`.
 
-Open this folder as a collection in [Bruno](https://www.usebruno.com/). Start with **01 Public discovery / 03 NBA moneyline demo**, then click **Send**. No key or account is required for that request. It returns up to five MLB events with US moneyline data; an empty response is possible.
+Open this folder as a collection in [Bruno](https://www.usebruno.com/). Start with **01 Public discovery / 03 NBA moneyline demo**, then click **Send**. No key or account is required for that request. It returns up to five NBA events with US moneyline data; an empty response is possible.
 
 This is a small native Bruno collection with a visible sport selector, local environment handling, guards for private requests and response assertions. The broader [Postman collection](https://parlay-api.com/postman) remains available for other endpoints and clients.
 

@@ -4,6 +4,9 @@ Using the [0.3.3 package on PyPI](https://pypi.org/project/parlay-api/0.3.3/)? [
 
 ## Unreleased
 
+- `python -m parlay_api` and `examples/odds_workspace.py` ask for `basketball_nba` when
+  `--sport` is omitted, with or without `--full`. 0.3.6 asks for `baseball_mlb`. Pass
+  `--sport baseball_mlb` to keep the old board.
 - `ParlayAPI()` with no argument reads `PARLAY_API_KEY`, then `PARLAYAPI_KEY`. A key passed
   as `api_key` still wins. If you have both variables set to different keys, the
   client now uses `PARLAY_API_KEY`.
