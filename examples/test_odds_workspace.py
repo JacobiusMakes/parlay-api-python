@@ -358,6 +358,12 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertIn("No games returned for baseball_mlb", stderr)
 
+    def test_find_example_with_every_board_empty_names_all_sports(self):
+        code, _, stderr, _ = self.run_cli(["--find-example"], body=b'{"demo":true,"events":[]}')
+        self.assertEqual(code, 0)
+        self.assertIn("No games returned for basketball_nba, baseball_mlb, icehockey_nhl.", stderr)
+        self.assertIn("run without --find-example", stderr)
+
     def test_demo_and_full_403_diagnostics_distinguish_authentication(self):
         for args in ([], ["--full"]):
             error = HTTPError(

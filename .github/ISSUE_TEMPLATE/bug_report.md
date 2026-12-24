@@ -1,6 +1,6 @@
 ---
 name: Bug report
-about: Something broken? Report it. Confirmed bugs usually get a fix the same day.
+about: Something broken? Report it.
 labels: bug
 ---
 
@@ -16,6 +16,6 @@ labels: bug
 
 **Environment**
 
-- SDK version (`pip show parlayapi`):
+- SDK version (`pip show parlay-api`):
 - Python version:
 - OS:

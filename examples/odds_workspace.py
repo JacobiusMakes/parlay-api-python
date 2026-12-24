@@ -471,10 +471,14 @@ def main(argv=None, prog=None):
         return 1
     sys.stdout.write(to_csv(rows))
     if not (payload if args.full else payload["events"]):
+        tried = ", ".join(sports)
+        advice = "run without --find-example and name another --sport" if args.find_example else "try another --sport"
         print(
             "No games returned for "
-            + args.sport
-            + ". It may be out of season or have nothing listed right now; try another --sport.",
+            + tried
+            + ". Out of season or nothing listed right now; "
+            + advice
+            + ".",
             file=sys.stderr,
         )
     print(
