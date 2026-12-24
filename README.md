@@ -281,7 +281,8 @@ python -m parlay_api --find-example > odds.csv
 It checks NBA, MLB and NHL in order and moves on only when the previous
 board returned zero events. It stops on a nonempty board or an error, including
 a rate limit. Diagnostics go to stderr and the CSV goes to stdout. With no
-arguments the CLI still makes one MLB request. Both demo modes ignore any API
+arguments the 0.3.6 CLI makes one MLB request, which returns no games outside the
+baseball season; the repository version requests NBA. Both demo modes ignore any API
 key in the environment.
 
 When your example has the fields you need, [create an account for your own API key](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=quickstart&utm_campaign=first_csv). Already signed up? [Switch from demo moneylines to NBA spreads](#continue-with-your-own-account).
@@ -476,7 +477,7 @@ key = os.environ.get("PARLAY_API_KEY", "").strip()
 if not key:
     raise SystemExit("Set PARLAY_API_KEY to the key for this account.")
 client = ParlayAPI(api_key=key)
-events = client.odds("baseball_mlb", regions="us", markets="h2h")
+events = client.odds("basketball_nba", regions="us", markets="h2h")
 if not events:
     print("No events returned for this request.")
 else:
@@ -537,7 +538,7 @@ not establish identical coverage or behavior.
 from parlay_api import InvalidAPIKeyError, ParlayAPIError, RateLimitedError
 
 try:
-    events = client.odds("baseball_mlb", markets="h2h")
+    events = client.odds("basketball_nba", markets="h2h")
 except InvalidAPIKeyError:
     print("Check the API key for this account.")
 except RateLimitedError:

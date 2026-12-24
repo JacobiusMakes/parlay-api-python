@@ -4,20 +4,20 @@
 
 Use the button to fetch this repository, then select the collection under `examples/bruno`.
 
-Open this folder as a collection in [Bruno](https://www.usebruno.com/). Start with **01 Public discovery / 03 MLB moneyline demo**, then click **Send**. No key or account is required for that request. It returns up to five MLB events with US moneyline data; an empty response is possible.
+Open this folder as a collection in [Bruno](https://www.usebruno.com/). Start with **01 Public discovery / 03 NBA moneyline demo**, then click **Send**. No key or account is required for that request. It returns up to five MLB events with US moneyline data; an empty response is possible.
 
 This is a small native Bruno collection with a visible sport selector, local environment handling, guards for private requests and response assertions. The broader [Postman collection](https://parlay-api.com/postman) remains available for other endpoints and clients.
 
 | Folder | Requests | Key needed |
 | --- | --- | --- |
-| Public discovery | Current plans, sports catalog, MLB moneyline demo | No |
+| Public discovery | Current plans, sports catalog, NBA moneyline demo | No |
 | Private requests | Selected-sport moneyline odds, your usage and allowance | Your own key and explicit opt-in |
 
 ## Make one private request
 
 1. Save your own API key. Review **Current plans** and [current limits](https://parlay-api.com/pricing); account allowances apply.
 2. Copy `.env.example` to `.env` in this collection folder. The latter is ignored by Git. Put your own key after `PARLAY_API_KEY=` and change `PARLAYAPI_ENABLE_PRIVATE_REQUESTS=false` to `PARLAYAPI_ENABLE_PRIVATE_REQUESTS=true`. Keep that file local. Do not put a key in a request URL, shared environment or commit.
-3. Select the **Personal** environment. Its visible `sport_key` variable is the one place to choose a sport, starting with `baseball_mlb`. Copy another sport key from **Sports catalog** if needed. Open **02 Private requests / 01 Sport moneyline with my key** and click **Send**. The remaining parameters are fixed and visible: one US moneyline market, American prices, ISO dates and `include_live=true`.
+3. Select the **Personal** environment. Its visible `sport_key` variable is the one place to choose a sport, starting with `basketball_nba`. Copy another sport key from **Sports catalog** if needed. Open **02 Private requests / 01 Sport moneyline with my key** and click **Send**. The remaining parameters are fixed and visible: one US moneyline market, American prices, ISO dates and `include_live=true`.
 4. Open **My usage and allowance** and click **Send** to inspect your private account response. Return the opt-in flag to `false` when finished.
 
 Private requests are blocked in collection runs even when enabled. Each private request requires the app's single-request mode. This intentionally leaves the CLI and Run Collection for public discovery only. There is no polling, retry script, signup, email or billing action. Redirect following is disabled and each request has a 30-second timeout. The guard permits only the documented GET routes on the canonical HTTPS origin, with a validated sport slug and fixed query parameters and injects the key after the private checks pass.

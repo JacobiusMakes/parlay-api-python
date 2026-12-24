@@ -84,7 +84,7 @@ class WorkspaceTests(unittest.TestCase):
             return original_get(name, *args)
 
         with patch.object(starter.os.environ, "get", side_effect=guarded_get):
-            code, stdout, stderr, opener = self.run_cli()
+            code, stdout, stderr, opener = self.run_cli(["--sport", "baseball_mlb"])
         self.assertEqual(code, 0)
         opener.open.assert_called_once()
         request = opener.open.call_args.args[0]
@@ -95,6 +95,13 @@ class WorkspaceTests(unittest.TestCase):
         self.assertEqual(len(list(csv.DictReader(io.StringIO(stdout)))), 2)
         self.assertIn("first five US moneyline", stderr)
         self.assertIn("1 validation issues", stderr)
+
+    def test_no_argument_demo_asks_for_nba(self):
+        code, _, _, opener = self.run_cli(body=b'{"demo":true,"events":[]}')
+        self.assertEqual(code, 0)
+        self.assertEqual(
+            opener.open.call_args.args[0].full_url, "https://parlay-api.com/v1/try/basketball_nba/odds"
+        )
 
     def test_existing_environment_key_is_ignored_without_full(self):
         _, stdout, stderr, opener = self.run_cli(environ={"PARLAY_API_KEY": "offline-placeholder"})
@@ -374,7 +381,7 @@ class WorkspaceTests(unittest.TestCase):
 
     def test_full_matching_array_still_exports_source_rows(self):
         code, stdout, stderr, opener = self.run_cli(
-            ["--full"],
+            ["--full", "--sport", "baseball_mlb"],
             body=json.dumps(CAPTURE["events"]).encode(),
             environ={"PARLAY_API_KEY": "offline-placeholder"},
         )

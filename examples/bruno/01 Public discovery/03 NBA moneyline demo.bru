@@ -1,11 +1,11 @@
 meta {
-  name: 03 MLB moneyline demo
+  name: 03 NBA moneyline demo
   type: http
   seq: 3
 }
 
 get {
-  url: https://parlay-api.com/v1/try/baseball_mlb/odds
+  url: https://parlay-api.com/v1/try/basketball_nba/odds
   body: none
   auth: none
 }
@@ -22,5 +22,5 @@ tests {
 }
 
 docs {
-  One keyless request for up to five MLB events, fixed US moneyline. The demo accepts no market or live filters. An empty events array is valid. Inspect the returned source prices and timestamps; no freshness, completeness or profit is implied.
+  One keyless request for up to five NBA events, fixed US moneyline. The demo accepts no market or live filters. An empty events array is valid. Inspect the returned source prices and timestamps; no freshness, completeness or profit is implied.
 }

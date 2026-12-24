@@ -297,8 +297,8 @@ def parse_args(argv=None, prog=None):
     examples.add_argument(
         "--sport",
         choices=sorted(SPORTS),
-        default="baseball_mlb",
-        help="one sport; default: baseball_mlb",
+        default="basketball_nba",
+        help="one sport; default: basketball_nba",
     )
     parser.add_argument(
         "--full",
