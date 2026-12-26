@@ -2,6 +2,7 @@ name: Installed Python starter
 on:
   pull_request:
     paths:
+      - 'README.md'
       - 'examples/arb_finder.py'
       - 'examples/ev_scanner.py'
       - 'examples/price-pair.ipynb'
@@ -24,12 +25,14 @@ on:
   push:
     branches: [main]
     paths:
+      - 'README.md'
       - 'examples/arb_finder.py'
       - 'examples/ev_scanner.py'
       - 'examples/price-pair.ipynb'
       - 'examples/pickem_*.py'
       - 'examples/finals-forecast.ipynb'
       - 'tests/test_dashboard.py'
+      - 'tests/test_account_example.py'
       - 'tests/test_price_pair.py'
       - 'tests/test_finals_forecast.py'
       - 'tests/test_prop_comparison.py'
@@ -69,6 +72,7 @@ jobs:
       - name: Exercise the installed CLI outside the checkout
         working-directory: ${{ runner.temp }}
         run: |
+          python "$GITHUB_WORKSPACE/tests/test_account_example.py"
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
           python "$GITHUB_WORKSPACE/tests/test_price_pair.py"
           python "$GITHUB_WORKSPACE/tests/test_finals_forecast.py"
