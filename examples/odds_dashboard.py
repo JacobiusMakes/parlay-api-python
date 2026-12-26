@@ -2,13 +2,15 @@
 """NBA moneylines by sportsbook, as a web page on your own computer.
 
 Standard library only. The key stays in this process and goes to the API in a header. While the
-page is open it asks at most once a minute, 1 credit each time, so up to 60 credits an hour.
+page is open the default is one check a minute. Budget one credit per check.
+    python3 odds_dashboard.py --minutes 15 --estimate 6 30  # offline, 6 hours on 30 days
     export PARLAY_API_KEY=your_key   # free at https://parlay-api.com/signup
     python3 odds_dashboard.py        # then open http://127.0.0.1:8000
 
 For your own use. Public display of odds needs a separate agreement: https://parlay-api.com/terms
 Not betting advice. 21+.
 """
+import argparse
 import html
 import json
 import os
@@ -19,7 +21,7 @@ import urllib.request
 from http.server import BaseHTTPRequestHandler, HTTPServer
 
 URL = "https://parlay-api.com/v1/sports/basketball_nba/odds?regions=us&markets=h2h&oddsFormat=american"
-cache = {"at": 0.0, "events": None, "note": ""}
+cache = {"at": None, "events": None, "note": "", "empty_balance": False}
 
 
 def fetch(key):
@@ -29,24 +31,34 @@ def fetch(key):
         return json.load(response), response.headers
 
 
-def refresh(key):
-    if time.time() - cache["at"] < 60:
+def refresh(key, seconds=60):
+    now = time.monotonic()
+    if cache["at"] is not None and now - cache["at"] < seconds:
         return
-    cache["at"] = time.time()  # set first, so a failed request also waits a minute
+    # Share the wait across tabs, even on a failed call. Clear the previous prices before fetching.
+    cache.update(at=now, events=None, empty_balance=False)
     try:
         events, headers = fetch(key)
+        if not isinstance(events, list):
+            raise ValueError("Expected a list of games")
     except urllib.error.HTTPError as error:
-        cache["note"] = f"The API answered {error.code}: {error.read(300).decode('utf-8', 'replace')}"
-    except (OSError, ValueError) as error:
-        cache["note"] = f"The request failed: {error}"
+        cache["note"] = f"The API answered HTTP {error.code}. "
+        error.close()
+        if error.code == 429:
+            cache["note"] += "Wait for the rate limit to reset."
+        elif error.code in (401, 403):
+            cache["note"] += "Check your key, plan access and remaining credits."
+    except (OSError, ValueError):
+        cache["note"] = "Could not read the board. Check usage before trying again."
     else:
+        left = headers.get("x-requests-remaining", "?")
+        cache["empty_balance"] = left == "0"
         cache["events"] = events
         cache["note"] = (f"Fetched {time.strftime('%H:%M:%S')}. Credits used: "
-                         f"{headers.get('x-requests-last', '?')}, left: "
-                         f"{headers.get('x-requests-remaining', '?')}.")
+                         f"{headers.get('x-requests-last', '?')}, left: {left}.")
 
 
-def render(events, note):
+def render(events, note, seconds=60, empty_balance=False):
     rows = []
     for game in events or []:
         for book in game.get("bookmakers", []):
@@ -59,8 +71,16 @@ def render(events, note):
                             + "</tr>")
     if events == []:
         note = "No NBA games listed right now. " + note
-    return ("<!doctype html><meta charset=utf-8><meta http-equiv=refresh content=60>"
+    paused = events is None or empty_balance
+    reload_tag = "" if paused else f"<meta http-equiv=refresh content={seconds}>"
+    if paused:
+        note += " Automatic checks paused. Reload manually after the check interval."
+    return (f"<!doctype html><meta charset=utf-8>{reload_tag}"
+            '<meta name="referrer" content="no-referrer">'
             f"<title>NBA odds</title><p>{html.escape(note)}</p>"
+            f"<p>Check interval: {seconds // 60} min. Budget up to {3600 // seconds} credits per hour. "
+            '<a href="https://parlay-api.com/pricing" target="_blank" rel="noopener">Compare plans</a> · '
+            '<a href="https://parlay-api.com/dashboard/billing" target="_blank" rel="noopener">Manage billing</a></p>'
             "<table><tr><th>Game<th>Starts (UTC)<th>Book<th>Moneyline<th>Read at (UTC)</tr>"
             + "".join(rows) + "</table>").encode()
 
@@ -69,9 +89,10 @@ class Page(BaseHTTPRequestHandler):
     def do_GET(self):
         if self.path != "/":
             return self.send_error(404)
-        refresh(self.server.key)
-        page = render(cache["events"], cache["note"])
+        refresh(self.server.key, self.server.seconds)
+        page = render(cache["events"], cache["note"], self.server.seconds, cache["empty_balance"])
         self.send_response(200)
+        self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(page)))
         self.end_headers()
@@ -79,12 +100,28 @@ class Page(BaseHTTPRequestHandler):
 
 
 def main():
+    parser = argparse.ArgumentParser(description="View NBA moneylines locally or budget the requests offline.")
+    parser.add_argument("--minutes", type=int, choices=(1, 5, 15, 30, 60), default=1,
+                        help="minutes between checks while open (default 1)")
+    parser.add_argument("--estimate", type=int, nargs=2, metavar=("HOURS", "DAYS"),
+                        help="estimate usage for one session per day, then exit without making a request")
+    args = parser.parse_args()
+    if args.estimate:
+        hours, days = args.estimate
+        if not (1 <= hours <= 24 and 1 <= days <= 31):
+            parser.error("Use 1 to 24 hours and 1 to 31 days.")
+        calls = hours * (60 // args.minutes) * days
+        print(f"{calls:,} checks at one credit each. Budget {calls:,} credits for NBA moneylines.")
+        print("One running dashboard, closed at the end of each session. Add other usage separately.")
+        print("Compare monthly allowances at https://parlay-api.com/pricing")
+        return 0
     key = (os.environ.get("PARLAY_API_KEY") or os.environ.get("PARLAYAPI_KEY") or "").strip()
     if not key:
         print("Set PARLAY_API_KEY first. Free key: https://parlay-api.com/signup", file=sys.stderr)
         return 2
     server = HTTPServer(("127.0.0.1", 8000), Page)
     server.key = key
+    server.seconds = args.minutes * 60
     print("Open http://127.0.0.1:8000 (Ctrl+C stops)")
     try:
         server.serve_forever()

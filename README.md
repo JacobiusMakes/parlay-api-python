@@ -37,16 +37,32 @@ Not included: live Pinnacle odds (a delayed pregame feed only), in-play bet365 o
 
 ## Build an odds dashboard
 
-One file, no framework, nothing to install: [examples/odds_dashboard.py](examples/odds_dashboard.py) serves NBA
-moneylines by sportsbook on http://127.0.0.1:8000, keeps the key on your computer and asks the API at most once a
-minute while the page is open (1 credit each time, so up to 60 an hour). It is for your own use; public display of
-odds needs a separate agreement (see the [Terms](https://parlay-api.com/terms)).
+[Download the one-file NBA dashboard](https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/odds_dashboard.py).
+It runs on your computer with Python 3.9+ and the standard library. Before adding a key, try
+two refresh schedules for six hours a night over 30 days. Save the file above or use
+`curl -fLO https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/odds_dashboard.py`.
+Both estimates work offline.
 
 ```sh
-curl -O https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/odds_dashboard.py
-export PARLAY_API_KEY=your_key    # free at https://parlay-api.com/signup
-python3 odds_dashboard.py
+python3 odds_dashboard.py --minutes 15 --estimate 6 30
+python3 odds_dashboard.py --minutes 1 --estimate 6 30
 ```
+
+| Time between checks | Checks per night | Monthly credit budget | Smallest plan for this example |
+| --- | ---: | ---: | --- |
+| 15 minutes | 24 | 720 | [Free, 1,000 credits](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=example&utm_campaign=nba_dashboard_pacing&utm_content=quarter_hour) |
+| 1 minute | 360 | 10,800 | [Starter, $5 monthly for 20,000 credits](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=nba_dashboard_pacing&utm_content=minute) |
+
+One request covers the US NBA moneyline board across books. Budget one credit per check.
+The example assumes one running copy, closed at the end of each session. Count other
+requests, restarts and longer sessions against the same allowance. [Check current plans](https://parlay-api.com/pricing).
+
+With `PARLAY_API_KEY` set privately, run `python3 odds_dashboard.py --minutes 15` and open
+http://127.0.0.1:8000. The default without `--minutes` is one minute. Check the credits used and
+remaining above the table. Close the tab to stop automatic checks. A failed request clears
+the old prices and pauses refresh. A reported zero balance also pauses refresh.
+
+For personal use. Public display of odds needs a separate agreement ([Terms](https://parlay-api.com/terms)).
 
 For PrizePicks, Underdog and Sleeper player lines, see the two pick'em programs in the next section:
 [pickem_gap.py](examples/pickem_gap.py) and [pickem_sides.py](examples/pickem_sides.py).
