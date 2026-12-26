@@ -453,6 +453,45 @@ The Python example above reads a single packet with American moneylines.
 In this fictional example a $20 feed costs more per usable check than a $30 feed.
 Change the age limit from 60 to 120 seconds and the result reverses. No key needed.
 
+### Did the archive honor your cutoff?
+
+Your NBA model makes a decision at 19:30 UTC. The archive returns HTTP 200.
+Can the backtest use those rows? Check the response headers before importing a price.
+
+[Download the standalone Python check](https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/odds-migration/archive_check.py)
+and run it in the download folder with Python 3.9 or later. The default replay
+uses fictional data and sends nothing, even if you have a key.
+
+```sh
+python3 archive_check.py
+```
+
+- **hourly** — The 18:00–19:00 UTC window ended 30 minutes before the decision.
+- **game_day** — The server ignored the time. A closing price could include later news.
+- **too_old** — The window ended at 18:00. This example sets a one-hour age limit.
+
+Only the first response passes this timing check. This example treats any
+other snapshot interval as unknown. You still need to match
+the event, book, market and outcome and check the price itself. A retrospective
+snapshot cannot prove the quote reached your app before the decision.
+
+**How far back do you need to look?** A single historical NBA moneyline request
+has a 10-credit budget at each depth. The plan also limits how far back you can ask.
+
+- Yesterday fits [Free, 48 hours](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_archive_cutoff&utm_content=day_1).
+- Five days ago fits [Starter, 7 days at $5/month](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_archive_cutoff&utm_content=day_5).
+- Three weeks ago fits [Pro, 30 days at $20/month](https://parlay-api.com/signup?tier=pro&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_archive_cutoff&utm_content=day_21).
+
+[Check archive coverage](https://parlay-api.com/historical-coverage) and
+[plan limits](https://parlay-api.com/pricing). A date range can have gaps.
+If you have a key, [check your usage](https://parlay-api.com/dashboard/billing)
+and configure `PARLAY_API_KEY` privately. For **one metered check**, run
+`python3 archive_check.py --request 1`. Replace 1 with 5 or 21 to change the days
+back. The script calls the v1 historical odds route once and prints timing,
+event count when available and the reported charge. A missing charge is unknown.
+Even a response you discard can cost credits. The command exits unsuccessfully
+on an empty board or a failed check and never retries.
+
 ## Plan a request schedule before polling
 
 **Eight games can use 1,024 credits in 16 passes** at four billable markets

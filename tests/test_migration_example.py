@@ -262,3 +262,104 @@ def test_reject_incomplete_or_ambiguous_pair(tmp_path, change):
     result = run_pair(local)
     assert result.returncode == 2 and not result.stdout
     assert "Cannot match" in result.stderr and "private-example" not in result.stderr
+
+
+@pytest.fixture
+def archive():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("archive_check", EXAMPLE / "archive_check.py")
+    script = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(script)
+    return script
+
+
+def test_offline_archive_replay_ignores_environment_key(archive, monkeypatch, capsys):
+    monkeypatch.setenv("PARLAY_API_KEY", "fixture")
+    monkeypatch.setattr(archive, "fetch", lambda *_: pytest.fail("sent request"))
+    assert archive.main([]) == 0
+    output = capsys.readouterr().out
+    assert "hourly" in output and "game_day" in output and "too_old" in output
+    assert "fixture" not in output
+
+
+def test_archive_clock_precedes_decision(archive):
+    t, headers = archive.fixture()
+    assert archive.inspect_page(t, headers, [{}])["status"] == "hourly"
+    assert archive.inspect_page(t, headers, [])["status"] == "empty"
+    assert archive.inspect_page(t, headers, [None])["status"] == "bad_body"
+    assert archive.inspect_page(t, {}, [{}])["status"] == "unknown"
+    for key, value, reason in (
+        ("X-Historical-Granularity", "game-day", "game_day"),
+        ("X-Historical-Granularity", "15min", "unknown"),
+        ("X-Historical-Date", "2026-12-20", "game_day"),
+        ("X-Historical-Time-Ignored", "true", "game_day"),
+        ("X-Historical-Time-Ignored", "?", "unknown"),
+        ("X-Archive-Truncated", "true", "partial"),
+        ("X-Markets-Unservable", "h2h", "partial"),
+        ("X-Historical-Snapshot-End", "2026-12-20T20:00:00Z", "bad_clock"),
+        ("X-Historical-Snapshot-End", "2026-12-20T19:00:00", "bad_clock"),
+        ("X-Historical-Snapshot", "2026-12-20T18:59:59Z", "bad_clock"),
+        ("X-Historical-Snapshot", "2026-02-30T18:00:00Z", "bad_clock"),
+    ):
+        assert archive.inspect_page(t, {**headers, key: value}, [{}])["status"] == reason
+    assert archive.inspect_page(t, {**headers, "x-historical-granularity": "hourly"}, [{}])["status"] == "unknown"
+    assert archive.inspect_page("2026-12-20T20:00:01Z", headers, [{}])["status"] == "too_old"
+    assert archive.inspect_page("2026-12-20T18:59:59Z", headers, [{}])["status"] == "future"
+    assert archive.inspect_page("2026-12-20T19:00:00Z", headers, [{}])["status"] == "hourly"
+
+
+def test_archive_one_request_no_credential_in_output(archive, monkeypatch, capsys):
+    import io
+    from urllib.parse import parse_qs, urlsplit
+    sent = []
+
+    class Fake:
+        def open(self, request, timeout):
+            sent.append(request)
+            response = io.BytesIO(b'[{"id":"fictional-private-row"}]')
+            response.status = 200
+            response.headers = {"X-Historical-Granularity": "game-day", "X-Requests-Last": "10"}
+            return response
+
+    monkeypatch.setattr(archive, "build_opener", lambda handler: Fake())
+    monkeypatch.setenv("PARLAY_API_KEY", "fixture-key")
+    assert archive.main(["--request", "5"]) == 1
+    assert len(sent) == 1
+    url = urlsplit(sent[0].full_url)
+    assert url.netloc == "parlay-api.com" and url.path == "/v1/historical/sports/basketball_nba/odds"
+    params = parse_qs(url.query)
+    assert params["markets"] == ["h2h"] and params["date"][0].endswith("Z")
+    assert "fixture-key" not in sent[0].full_url
+    assert sent[0].unredirected_hdrs["X-api-key"] == "fixture-key"
+    output = capsys.readouterr().out
+    assert "game_day" in output and '"credits": 10' in output
+    assert "fixture-key" not in output and "fictional-private-row" not in output
+
+
+def test_no_unintended_request(archive, monkeypatch, capsys):
+    monkeypatch.setenv("PARLAY_API_KEY", "   ")
+    monkeypatch.setenv("PARLAYAPI_KEY", "old")
+    monkeypatch.setattr(archive, "fetch", lambda *_: pytest.fail("sent request"))
+    assert archive.main(["--request", "1"]) == 2
+    with pytest.raises(SystemExit):
+        archive.main(["--request", "0"])
+    with pytest.raises(SystemExit):
+        archive.main(["--req", "1"])
+
+
+def test_archive_refusal_safe_and_no_retry(archive, monkeypatch, capsys):
+    from urllib.error import HTTPError
+    import io
+    sent = []
+
+    def denied(*args):
+        sent.append(1)
+        raise HTTPError("private", 403, "secret", {}, io.BytesIO(b'{"secret":"hidden"}'))
+
+    monkeypatch.setattr(archive, "fetch", denied)
+    monkeypatch.setenv("PARLAY_API_KEY", "fixture")
+    assert archive.main(["--request", "21"]) == 1
+    result = capsys.readouterr()
+    assert "403" in result.err and len(sent) == 1
+    for word in ["private", "secret", "hidden", "fixture"]:
+        assert word not in result.out + result.err
