@@ -7,6 +7,7 @@ on:
       - 'examples/price-pair.ipynb'
       - 'examples/pickem_*.py'
       - 'examples/finals-forecast.ipynb'
+      - 'examples/odds_dashboard.py'
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
       - 'examples/websocket_stream.py'
@@ -28,9 +29,11 @@ on:
       - 'examples/price-pair.ipynb'
       - 'examples/pickem_*.py'
       - 'examples/finals-forecast.ipynb'
+      - 'tests/test_dashboard.py'
       - 'tests/test_price_pair.py'
       - 'tests/test_finals_forecast.py'
       - 'tests/test_prop_comparison.py'
+      - 'examples/odds_dashboard.py'
       - 'examples/odds_workspace.py'
       - 'examples/test_odds_workspace.py'
       - 'examples/odds-migration/**'
@@ -57,6 +60,8 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - run: python -m pip install ".[ws]" pytest
+      - name: Check dashboard pacing, estimates and failed requests
+        run: python -B tests/test_dashboard.py
       - name: Check closing-line imports and credit projections
         run: python -m unittest discover -s examples/historical-export
       - name: Check the local moneyline report
