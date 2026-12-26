@@ -85,6 +85,14 @@ def prepare(row, side, scope):
     return received, "usable", updated
 
 
+def cost_per_thousand(fee_cents, scheduled, usable, monthly):
+    if not usable:
+        return None
+    # Convert cents to dollars and scale to 1,000 checks before rounding.
+    estimate = Decimal(fee_cents * 10 * scheduled) / Decimal(monthly * usable)
+    return str(estimate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
 def evaluate(side, feed, scope, deadlines, age, monthly):
     one.object_with(feed, ("monthly_fee_usd_cents", "responses"))
     fee = integer(feed["monthly_fee_usd_cents"], 0, 10**10)
@@ -107,11 +115,7 @@ def evaluate(side, feed, scope, deadlines, age, monthly):
             reason = "market_too_old"
         reasons.append(reason)
     good = reasons.count("usable")
-    cost = None
-    if good:
-        # USD per 1,000, rounded only at the very end.
-        estimate = Decimal(fee * 10 * len(deadlines)) / Decimal(monthly * good)
-        cost = str(estimate.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+    cost = cost_per_thousand(fee, len(deadlines), good, monthly)
     return {
         "counts": dict(Counter(reasons)),
         "usable_checks": good,
@@ -165,6 +169,15 @@ def trial(data):
     }
     counts = Counter(labels[a == "usable", b == "usable"] for a, b in pairs)
     result["paired_checks"] = {k: counts[k] for k in labels.values()}
+    extra = counts["candidate_only"]
+    result["candidate_as_backup"] = {
+        "additional_usable_checks": extra,
+        "usable_with_either": checks - counts["neither"],
+        "still_missing": counts["neither"],
+        "projected_usd_per_1000_additional_checks": cost_per_thousand(
+            result["candidate"]["monthly_fee_usd_cents"], checks, extra, monthly
+        ),
+    }
     return result
 
 
@@ -176,6 +189,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument(
+        "--demo", action="store_true", help="score the fictional trial without a file"
+    )
+    source.add_argument(
         "--example", action="store_true", help="print editable fictional trial JSON"
     )
     source.add_argument(
@@ -183,7 +199,9 @@ def main():
     )
     args = parser.parse_args()
     try:
-        if args.example:
+        if args.demo:
+            result = trial(sample())
+        elif args.example:
             result = sample()
         else:
             data = json.loads(

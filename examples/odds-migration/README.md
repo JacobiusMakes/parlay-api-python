@@ -1,5 +1,7 @@
 # Check a moneyline migration against saved responses
 
+[Evaluating a backup feed?](#is-a-second-odds-feed-worth-paying-for) See which gaps it fills in one offline command.
+
 Using OpticOdds? [Map one NBA moneyline by team and sportsbook](opticodds/) with the separate fixture checker.
 
 If you already consume The Odds API v4 and want to evaluate ParlayAPI,
@@ -97,6 +99,41 @@ The same NBA game, sportsbook and two moneyline sides must be available at each 
 Both feeds pass at 00:55 and 00:58. Only the second passes at 00:56 and 00:59. Neither passes at 00:57. These are invented prices and outcomes for the two roles. They say nothing about either vendor’s rates or performance.
 
 **Change the decision.** Set `max_age_seconds` to 120 in trial.json and rerun the second command. The first feed now passes four times. Its projected cost falls to $2.31 per thousand. The second still fails at 00:57 because the refusal arrived before that check. Pick an age limit your application can actually use.
+
+### Is a second odds feed worth paying for?
+
+Your NBA model needs a price at five deadlines. A second feed passes four.
+How many of those four did your first feed miss?
+
+From the root of [the source checkout](https://github.com/JacobiusMakes/parlay-api-python), run this fictional replay with Python 3.9+. It uses no key, network or installed package.
+
+```sh
+python3 examples/odds-migration/trial.py --demo
+```
+
+Look for `candidate_as_backup`. Two checks already had a usable quote,
+**two more** now have one, and both feeds miss the 00:57 UTC check.
+At that sample rate, 10,800 decisions a month would gain 4,320 usable checks.
+A fictional $30 second subscription costs **$6.94 per 1,000 additional checks**.
+In this example, increasing the age limit from 60 to 120 seconds lets the first
+feed cover all four. With zero extra checks, the cost per thousand shows as
+`null`. A free backup that actually fills gaps shows `0.00`.
+[Replay the same deadlines with your own responses](#run-your-own-comparison)
+before drawing conclusions about either provider. If you keep your primary
+subscription, enter the extra monthly cost of adding the candidate in
+`candidate.monthly_fee_usd_cents`.
+
+**What would ParlayAPI cost alongside my current feed?** Suppose you fetch one
+NBA moneyline board in one US region on every refresh, six hours a day for 30 days.
+Budget [one credit per request](https://parlay-api.com/limits), including checks where both feeds agree.
+
+- Every 15 minutes → 720 credits → [Free · 1,000/month](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=example&utm_campaign=nba_backup_feed&utm_content=every_15m)
+- Every minute → 10,800 credits → [Starter · $5/month for 20,000](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=nba_backup_feed&utm_content=every_1m)
+- Every 15 seconds → 43,200 credits → [Pro · $20/month for 100,000](https://parlay-api.com/signup?tier=pro&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=nba_backup_feed&utm_content=every_15s)
+
+These estimates cover the second feed alone. Include other calls and retries
+when you [check your usage](https://parlay-api.com/dashboard/billing).
+An on-demand fallback has a different cost and must still arrive before your deadline.
 
 ### Run your own comparison
 

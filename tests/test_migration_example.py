@@ -363,3 +363,60 @@ def test_archive_refusal_safe_and_no_retry(archive, monkeypatch, capsys):
     assert "403" in result.err and len(sent) == 1
     for word in ["private", "secret", "hidden", "fixture"]:
         assert word not in result.out + result.err
+
+
+def test_backup_demo_runs_without_a_file(tmp_path, trial_data):
+    result = subprocess.run(
+        [sys.executable, "-B", str(EXAMPLE / "trial.py"), "--demo"],
+        cwd=tmp_path, text=True, capture_output=True, check=False,
+    )
+    assert result.returncode == 0 and not result.stderr
+    assert not list(tmp_path.iterdir())
+    report = json.loads(result.stdout)
+    assert report == score(tmp_path, trial_data)
+    assert report["candidate_as_backup"] == {
+        "additional_usable_checks": 2,
+        "usable_with_either": 4,
+        "still_missing": 1,
+        "projected_usd_per_1000_additional_checks": "6.94",
+    }
+
+
+def test_backup_excludes_overlap_even_with_cheaper_feed(tmp_path, trial_data):
+    trial_data["max_age_seconds"] = 120
+    trial_data["candidate"]["monthly_fee_usd_cents"] = 1
+    report = score(tmp_path, trial_data)
+    assert report["candidate"]["usable_checks"] == 4
+    assert report["candidate_as_backup"]["additional_usable_checks"] == 0
+    assert report["candidate_as_backup"]["projected_usd_per_1000_additional_checks"] is None
+
+
+def test_backup_counts_complementary_deadlines(tmp_path, trial_data):
+    # The incumbent covers a deadline the other feed misses.
+    rows = trial_data["previous"]["responses"]
+    rows[1]["received_at"] = "2026-11-17T00:57:00Z"
+    rows[1]["capture"]["body"][0]["bookmakers"][0]["markets"][0]["last_update"] = rows[1]["received_at"]
+    report = score(tmp_path, trial_data)
+    assert report["paired_checks"]["previous_only"] == 1
+    assert report["candidate_as_backup"]["usable_with_either"] == 5
+    assert report["candidate_as_backup"]["still_missing"] == 0
+
+
+@pytest.mark.parametrize("fee,monthly,expected", [(0, 1, "0.00"), (1, 1000, "0.03")])
+def test_backup_uses_exact_fraction_then_rounds(tmp_path, trial_data, fee, monthly, expected):
+    trial_data["monthly_checks"] = monthly
+    trial_data["candidate"]["monthly_fee_usd_cents"] = fee
+    assert score(tmp_path, trial_data)["candidate_as_backup"]["projected_usd_per_1000_additional_checks"] == expected
+
+
+@pytest.mark.parametrize("empty,additional,combined", [
+    (["previous"], 4, 4), (["candidate"], 0, 2), (["previous", "candidate"], 0, 0)
+])
+def test_backup_missing_data(tmp_path, trial_data, empty, additional, combined):
+    for side in empty:
+        trial_data[side]["responses"] = []
+    backup = score(tmp_path, trial_data)["candidate_as_backup"]
+    assert backup["additional_usable_checks"] == additional
+    assert backup["usable_with_either"] == combined
+    assert backup["still_missing"] == 5 - combined
+    assert (backup["projected_usd_per_1000_additional_checks"] is None) == (additional == 0)
