@@ -115,29 +115,57 @@ For PrizePicks, Underdog and Sleeper player lines, see the two pick'em programs 
 
 We know of no public developer API from PrizePicks or Underdog. ParlayAPI is an independent
 service, not run or endorsed by either app, that returns their player lines and Sleeper's from one
-route, `/v1/sports/{sport}/props`. Two programs use it. Each is one file with no dependencies,
-makes one request (3 credits) with your own key and prints that budget first:
+route, `/v1/sports/{sport}/props`. Each example uses Python’s standard library.
+
+### Compare app lines and sportsbook prices in one request
+
+If PrizePicks lists 20.5 points and Underdog lists 21.5, how many sportsbooks
+price both sides at 20.5? Check the gap and the sportsbook prices on one
+NBA player points page. Running the two separate programs costs six credits
+per check. The combined command budgets three and uses the same response
+for both views.
+
+Download the standalone script and estimate the month first. The estimate runs
+offline even if you have a key.
 
 ```sh
-curl -O https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/pickem_gap.py
-curl -O https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/pickem_sides.py
-python3 pickem_gap.py --dry-run   # budget only, sends nothing
-export PARLAY_API_KEY=your_key    # free at https://parlay-api.com/signup
-python3 pickem_gap.py             # where the apps differ on the same player and stat
-python3 pickem_sides.py           # what sportsbook prices say about each app line
+curl -fSLO https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/pickem_sides.py
+python3 pickem_sides.py --with-gaps --estimate 240
 ```
 
-Lines of output in this shape (the players and numbers here are fictional):
+For two hours on each of 20 nights, starting at the beginning of the window
+and stopping before the end, one page per check works out to:
+
+- Every ten minutes, 240 checks × 3 = 720 credits. [Start free with 1,000 credits](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=pickem_one_page&utm_content=ten_minutes).
+- Every five minutes, 480 checks × 3 = 1,440 credits. [Choose Starter at $5/month for 20,000 credits](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=pickem_one_page&utm_content=five_minutes).
+
+[Check a different schedule](https://parlay-api.com/cost) or [review your existing plan](https://parlay-api.com/dashboard/billing).
+Other requests and retries count too. No timer starts.
+
+For **one account request**, set `PARLAY_API_KEY` privately and run:
+
+```sh
+python3 pickem_sides.py --with-gaps
+```
+
+The first list shows app lines at least half a point apart for the same game,
+player and stat. The next compares sportsbook prices at each app line.
+A missing match on this page leaves coverage unknown. A combined page can
+fill up sooner because it includes more sources. If the script warns about
+incomplete data, narrow the market filter or use the app-only
+[pickem_gap.py](examples/pickem_gap.py) instead. Neither command fetches another page automatically.
+
+Here are a few sample rows with fictional players and prices.
 
 ```
-Alex Sample              player_points    prizepicks 20.5 (20s), underdog 21.5 (31s)  [2030-01-01 Away Club at Home Club]
+Alex Sample              player_points    prizepicks 20.5, underdog 21.5  [2030-01-01 Away Club at Home Club]
 Alex Sample              player_points    prizepicks  20.5  books: over 54% (2)  [2030-01-01 Away Club at Home Club]
 Blair Example            player_points    sleeper     14.5  books' main line 15.5 (2)  [2030-01-01 Away Club at Home Club]
 ```
 
-Both default to NBA points; `--sport` and `--markets` change that. Games that have started are
+Both scripts default to NBA points. Use `--sport` and `--markets` to change that. Games that have started are
 left out, and known spellings of one stat (such as `player_pass_yds` and `player_passing_yards`)
-are joined. Where an app row shows +100,
+are joined. Rows missing a game ID, player or stat are skipped. Where an app row shows +100,
 -100 and 50 percent, that is a placeholder and not a price. The sportsbook percent has the margin
 removed and is not a forecast. Players are matched by exact name, so some are missed. API data use
 is governed by the [Terms](https://parlay-api.com/terms). Not betting advice. 21+.

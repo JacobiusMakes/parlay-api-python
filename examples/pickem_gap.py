@@ -126,6 +126,8 @@ def app_lines(rows, max_age, now=None):
         if age is None or age > max_age:
             continue
         market = row.get("market_key")
+        if not str(game_id(row) or "").strip() or not player.strip() or not (market or "").strip():
+            continue  # unknown identities must never match each other
         key = (game_id(row), player, ONE_NAME.get(market, market))
         best = board.setdefault(key, {}).get(app)
         if best is None or age < best["age_seconds"]:  # a moved line: keep the latest seen
@@ -161,15 +163,16 @@ def main(argv=None):
     if args.dry_run:
         print("Dry run: nothing was sent.")
         return 0
-    key = (os.environ.get("PARLAY_API_KEY") or os.environ.get("PARLAYAPI_KEY") or "").strip()
+    key = os.environ.get("PARLAY_API_KEY", os.environ.get("PARLAYAPI_KEY", "")).strip()
     if not key:
         print("No API key, so nothing was sent. Get a free key (1,000 credits a month, no card) at\n"
-              "https://parlay-api.com/signup and run: export PARLAY_API_KEY=your_key", file=sys.stderr)
+              "https://parlay-api.com/signup and set PARLAY_API_KEY privately.", file=sys.stderr)
         return 2
     try:
         rows, headers = fetch(args.sport, args.markets, key, args.max_age)
     except urllib.error.HTTPError as error:
-        body = error.read(500).decode("utf-8", "replace")
+        with error:
+            body = error.read(500).decode("utf-8", "replace")
         print(f"The API answered {error.code}: {body}", file=sys.stderr)
         return 1
     except (OSError, ValueError) as error:

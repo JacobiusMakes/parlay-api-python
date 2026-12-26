@@ -137,6 +137,70 @@ def answer(body, headers):
     return patch("urllib.request.urlopen", side_effect=reply)
 
 
+class SharedPage(unittest.TestCase):
+    def test_same_response_gives_both_views_with_one_charge(self):
+        rows = [row("prizepicks", 20.5), row("underdog", 21.5),
+                row("draftkings", 20.5, over=-150, under=120),
+                row("fanduel", 20.5, over=-150, under=120)]
+        headers = {"X-Requests-Last": "3", "X-Requests-Remaining": "997"}
+        with answer(rows, headers) as send:
+            code, out, _ = run(sides, ["--with-gaps"], {"PARLAY_API_KEY": "fixture"})
+        self.assertEqual((code, send.call_count), (0, 1))
+        self.assertIn("prizepicks 20.5, underdog 21.5", out)
+        self.assertIn("over 57% (2)", out)
+        self.assertEqual(out.count("Credits used: 3, left: 997."), 1)
+        for source in sides.APPS + sides.BOOKS:
+            self.assertIn(source, send.call_args.args[0].full_url)
+
+    def test_no_match_across_anonymous_games_or_players(self):
+        for missing in [dict(canonical_event_id=None), dict(canonical_event_id=" "),
+                        dict(player=""), dict(market_key=None)]:
+            rows = [row(app, line, **missing) for app, line in
+                    [("prizepicks", 20.5), ("underdog", 21.5),
+                     ("draftkings", 20.5), ("fanduel", 20.5)]]
+            self.assertEqual(sides.compare(rows), ([], []))
+            self.assertEqual(gap.gaps(rows), [])
+            with answer(rows, {}):
+                _, out, _ = run(sides, ["--with-gaps"], {"PARLAY_API_KEY": "fixture"})
+            self.assertIn("App line gaps on this page: 0", out)
+
+    def test_shared_page_preserves_game_scope_and_exclusions(self):
+        rows = [row("prizepicks", 20.5), row("underdog", 21.5, canonical_event_id="game2"),
+                row("sleeper", 25.5, period="1H"), row("sleeper", 22.5, age=601),
+                row("sleeper", 24.5, odds_type="goblin")]
+        with answer(rows, {"X-Result-Has-More": "true"}) as send:
+            _, out, _ = run(sides, ["--with-gaps"], {"PARLAY_API_KEY": "fixture"})
+        self.assertEqual(send.call_count, 1)
+        self.assertIn("App line gaps on this page: 0", out)
+        self.assertIn("incomplete", out)
+
+    def test_gap_uses_latest_line_and_does_not_need_sportsbooks(self):
+        rows = [row("prizepicks", 21.5, age=15), row("prizepicks", 25, age=100),
+                row("underdog", 20.5)]
+        with answer(rows, {}):
+            _, out, _ = run(sides, ["--with-gaps"], {"PARLAY_API_KEY": "fixture"})
+        self.assertIn("prizepicks 21.5, underdog 20.5", out)
+        self.assertNotIn("prizepicks 25", out)
+        self.assertIn("App line gaps on this page: 1", out)
+
+    def test_monthly_estimate_is_always_offline_even_with_key(self):
+        with patch("urllib.request.urlopen", side_effect=AssertionError("sent")):
+            for checks in (240, 480):
+                code, out, _ = run(sides, ["--with-gaps", "--estimate", str(checks)],
+                                   {"PARLAY_API_KEY": "fixture"})
+                self.assertEqual(code, 0)
+                self.assertIn(f"{checks*3:,} credits", out)
+                self.assertIn(f"{checks*6:,} credits", out)
+                self.assertIn("nothing was sent", out)
+            with self.assertRaises(SystemExit):
+                run(sides, ["--estimate", "0"], {"PARLAY_API_KEY": "fixture"})
+
+    def test_original_mode_is_still_prices_only(self):
+        with answer([row("prizepicks", 20.5), row("underdog", 21.5)], {}):
+            _, out, _ = run(sides, [], {"PARLAY_API_KEY": "fixture"})
+        self.assertNotIn("App line gaps", out)
+
+
 class CommandLine(unittest.TestCase):
     def test_each_row_names_its_game(self):
         rows = [row("prizepicks", 20.5), row("underdog", 22.5), row("draftkings", 20.5),
@@ -164,6 +228,21 @@ class CommandLine(unittest.TestCase):
                 with self.assertRaises(SystemExit, msg=argv) as stop:
                     run(module, argv, {"PARLAY_API_KEY": "fixture"})
             self.assertEqual(stop.exception.code, 2)
+
+    def test_blank_prompt_does_not_bill_legacy_key(self):
+        for module in (gap, sides):
+            for key in ("", "   "):
+                with patch("urllib.request.urlopen", side_effect=AssertionError("sent")):
+                    code, _, _ = run(module, [], {"PARLAY_API_KEY": key, "PARLAYAPI_KEY": "fixture"})
+                self.assertEqual(code, 2)
+
+    def test_invalid_page_never_reports_zero_gaps(self):
+        for payload in ({"error": "unknown"}, [None]):
+            with answer(payload, {}) as send:
+                code, out, err = run(sides, ["--with-gaps"], {"PARLAY_API_KEY": "fixture"})
+            self.assertEqual((code, send.call_count), (1, 1))
+            self.assertIn("Unexpected props response", err)
+            self.assertNotIn("App line gaps", out)
 
     def test_without_a_key_nothing_is_sent(self):
         for module in (gap, sides):
