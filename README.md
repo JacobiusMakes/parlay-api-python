@@ -14,22 +14,66 @@ python -m pip install https://github.com/JacobiusMakes/parlay-api-python/release
 python -m parlay_api --sport basketball_nba > odds.csv
 ```
 
-With your own key ([free signup](https://parlay-api.com/signup)):
+## How much will my NBA model use?
 
-```sh
-export PARLAY_API_KEY=your_key
-```
+Check every five minutes for four hours on 20 nights and you have **960 checks**.
+
+- **Moneylines only** at DraftKings and FanDuel use 960 credits. [Start free with 1,000 credits](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_first_checks&utm_content=moneyline).
+- **Add one player points page** from PrizePicks and Underdog every check and the estimate rises to 3,840 credits. [Choose Starter at $5/month for 20,000 credits](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=nba_first_checks&utm_content=both).
+
+[Estimate a different schedule](https://parlay-api.com/cost) or [review your existing plan](https://parlay-api.com/dashboard/billing).
+Allow for extra pages, retries and other calls. No polling starts here.
+
+**Check one request.** Set `PARLAY_API_KEY` in your private environment or IDE secret settings.
+Keep the value out of code and shell history. Run this in Python for one US moneyline
+board (budget 1 credit). To request one player points page instead, change
+`market` to `"player_points"` (budget 3 credits).
 
 ```python
 import os
-from parlay_api import ParlayAPI
+from parlay_api import (ParlayAPI, ParlayAPIError, InvalidAPIKeyError,
+                        CreditLimitExceededError, RateLimitedError)
 
-client = ParlayAPI(api_key=os.environ["PARLAY_API_KEY"])
-games = client.odds("basketball_nba", bookmakers=["draftkings", "fanduel"])  # 1 credit
-props = client.props("basketball_nba", markets=["player_points"],
-                     bookmakers=["prizepicks", "underdog"])  # 3 credits
-print(len(games), "games,", len(props), "prop rows")
+market = "moneyline"
+key = os.environ.get("PARLAY_API_KEY", "").strip()
+if not key or any(c.isspace() for c in key):
+    raise SystemExit("Set PARLAY_API_KEY to one key for the intended account.")
+
+client = ParlayAPI(api_key=key)
+try:
+    if market == "moneyline":
+        label = "Game rows"
+        rows = client.odds("basketball_nba", regions="us", markets="h2h",
+                           bookmakers=["draftkings", "fanduel"])
+    elif market == "player_points":
+        label = "Prop rows"
+        rows = client.props("basketball_nba", markets=[market],
+                            bookmakers=["prizepicks", "underdog"])
+    else:
+        raise SystemExit("Choose moneyline or player_points.")
+except InvalidAPIKeyError:
+    raise SystemExit("Check PARLAY_API_KEY before trying again.")
+except CreditLimitExceededError:
+    raise SystemExit("Wait for the reset or review https://parlay-api.com/dashboard/billing")
+except RateLimitedError:
+    raise SystemExit("Rate limited. Wait before trying again.")
+except (ParlayAPIError, OSError, ValueError):
+    raise SystemExit("Request failed. Check the key, plan access and usage before retrying.")
+
+if not isinstance(rows, list):
+    raise SystemExit("Unexpected response. Check usage before retrying.")
+quota = client.last_quota
+print(f"{label}: {len(rows)}")
+cost = quota.requests_last
+print("Credits charged:", cost if cost is not None else "unknown")
+if cost is not None:
+    print("Credits for 960 calls at this cost:", 960 * cost)
+print("Remaining:", quota.requests_remaining if quota.requests_remaining is not None else "unknown")
 ```
+
+A successful empty list can still cost credits. Row counts alone cannot confirm
+that both books quoted the same event or that a fantasy line has a cash price.
+[Practice matching two books on a public sample](#does-your-game-have-two-usable-quotes).
 
 Using an AI assistant instead? The [MCP server](https://github.com/JacobiusMakes/parlay-api-mcp#claude-code) connects to Claude Code with one command.
 
