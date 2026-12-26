@@ -6,6 +6,7 @@ remove the margin from each book's pair and average the chance of the over. When
 prices that line, show how far the books' own main line is from it.
 
 Standard library only. One request, 3 credits, with your own ParlayAPI key in PARLAY_API_KEY.
+    python3 pickem_sides.py --with-gaps --estimate 240  # monthly estimate, no request
     python3 pickem_sides.py --dry-run        # show the budget, send nothing
     python3 pickem_sides.py --sport basketball_nba --markets player_points
 
@@ -129,12 +130,8 @@ def no_vig_over(over, under):
     return a / (a + b)
 
 
-def compare(rows, max_age=600, min_books=2, now=None):
-    """(priced, moved): app lines with a fair over chance, and app lines the books left.
-
-    priced: [(player, market, app, line, chance_of_over, books, game)], furthest from even first.
-    moved:  [(player, market, app, line, books_median_line, books, game)], widest first.
-    """
+def index_page(rows, max_age, now):
+    """Choose the latest eligible line per app once for both reports."""
     apps, books = {}, {}
     for row in pregame(rows, now):
         source, player, age = row.get("bookmaker"), row.get("player") or "", row.get("age_seconds")
@@ -144,6 +141,8 @@ def compare(rows, max_age=600, min_books=2, now=None):
         if age is None or age > max_age:
             continue
         market = row.get("market_key")
+        if not str(game_id(row) or "").strip() or not player.strip() or not (market or "").strip():
+            continue  # unknown identities must never match each other
         key = (game_id(row), player, ONE_NAME.get(market, market))
         if source in APPS and row.get("odds_type") in (None, "standard"):
             best = apps.get(key + (source,))
@@ -153,6 +152,37 @@ def compare(rows, max_age=600, min_books=2, now=None):
             lines = books.setdefault(key, {}).setdefault(source, {})
             if line not in lines or age < lines[line]["age_seconds"]:
                 lines[line] = row
+    return apps, books
+
+
+def print_gaps(apps, top):
+    by_selection = {}
+    for (game, player, market, source), row in apps.items():
+        by_selection.setdefault((game, player, market), {})[source] = row
+    found = []
+    for (_, player, market), quotes in by_selection.items():
+        lines = [row["line"] for row in quotes.values()]
+        distance = max(lines) - min(lines)
+        if distance >= 0.5:
+            found.append((distance, player, market, quotes))
+    found.sort(key=lambda item: (-item[0], item[1], item[2]))
+    print(f"App line gaps on this page: {len(found)} (at least 0.5)")
+    for _, player, market, quotes in found[:top]:
+        prices = ", ".join(f"{app} {quotes[app]['line']:g}" for app in APPS if app in quotes)
+        print(f"  {player:24} {market:16} {prices}  [{game_label(next(iter(quotes.values())))}]")
+
+
+def compare(rows, max_age=600, min_books=2, now=None):
+    """(priced, moved): app lines with a fair over chance, and app lines the books left.
+
+    priced: [(player, market, app, line, chance_of_over, books, game)], furthest from even first.
+    moved:  [(player, market, app, line, books_median_line, books, game)], widest first.
+    """
+    apps, books = index_page(rows, max_age, now)
+    return compare_index(apps, books, min_books)
+
+
+def compare_index(apps, books, min_books):
     priced, moved = [], []
     for (game, player, market, app), row in apps.items():
         line, quoted = row["line"], books.get((game, player, market), {})
@@ -183,31 +213,51 @@ def main(argv=None):
                         help="seconds since a line was seen, 1 to 3600")
     parser.add_argument("--top", type=number(1), default=15)
     parser.add_argument("--dry-run", action="store_true", help="show the budget and stop")
+    parser.add_argument("--with-gaps", action="store_true",
+                        help="also show app lines at least 0.5 apart from the same response")
+    parser.add_argument("--estimate", type=number(1), metavar="CHECKS",
+                        help="estimate credits for this many checks and exit without a request")
     args = parser.parse_args(argv)
+
+    if args.estimate is not None:
+        cost = args.estimate * CREDITS
+        print(f"{args.estimate:,} checks at one page per check: {cost:,} credits.")
+        if args.with_gaps:
+            print(f"Running pickem_gap.py and pickem_sides.py separately: {2 * cost:,} credits.")
+        print("Estimate only, nothing was sent. Count extra pages and retries separately.")
+        return 0
 
     print(f"Budget: 1 request, {CREDITS} credits.")
     if args.dry_run:
         print("Dry run: nothing was sent.")
         return 0
-    key = (os.environ.get("PARLAY_API_KEY") or os.environ.get("PARLAYAPI_KEY") or "").strip()
+    key = os.environ.get("PARLAY_API_KEY", os.environ.get("PARLAYAPI_KEY", "")).strip()
     if not key:
         print("No API key, so nothing was sent. Get a free key (1,000 credits a month, no card) at\n"
-              "https://parlay-api.com/signup and run: export PARLAY_API_KEY=your_key", file=sys.stderr)
+              "https://parlay-api.com/signup and set PARLAY_API_KEY privately.", file=sys.stderr)
         return 2
     try:
         rows, headers = fetch(args.sport, args.markets, key, args.max_age)
     except urllib.error.HTTPError as error:
-        body = error.read(500).decode("utf-8", "replace")
+        with error:
+            body = error.read(500).decode("utf-8", "replace")
         print(f"The API answered {error.code}: {body}", file=sys.stderr)
         return 1
     except (OSError, ValueError) as error:
         print(f"The request failed: {error}", file=sys.stderr)
         return 1
 
-    priced, moved = compare(rows, args.max_age, args.min_books)
+    if not isinstance(rows, list) or not all(isinstance(row, dict) for row in rows):
+        print("Unexpected props response. Check usage before retrying.", file=sys.stderr)
+        return 1
+    now = datetime.now(timezone.utc)
+    apps, books = index_page(rows, args.max_age, now)
+    priced, moved = compare_index(apps, books, args.min_books)
     print(f"{len(rows)} rows.")
-    print(f"Left out: {len(rows) - len(pregame(rows))} rows of games that started or have no start time.")
+    print(f"Left out: {len(rows) - len(pregame(rows, now))} rows of games that started or have no start time.")
     warnings(headers)
+    if args.with_gaps:
+        print_gaps(apps, args.top)
     print(f"\nApp line also priced by {args.min_books}+ sportsbooks "
           f"({len(priced)}), furthest from even first:")
     for player, market, app, line, over, count, game in priced[: args.top]:
