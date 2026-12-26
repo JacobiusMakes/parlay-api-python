@@ -143,6 +143,19 @@ def compare(first, second):
     return changes, same
 
 
+def balance(raw):
+    if isinstance(raw, str) and re.fullmatch(r"[0-9]{1,10}", raw):
+        return int(raw)
+    return None
+
+
+def show_budget(credits):
+    print(f"Budget for {credits} credits at 3 per page (choose either option)")
+    print(f"Single pages left: {credits // 3} | New two-page pairs: {credits // 6}")
+    if credits < 3:
+        print("Short of one follow-up. Check your usage before requesting another page.")
+
+
 def save(path, book, player):
     key = os.environ.get("PARLAY_API_KEY", "")
     if not text(key) or not key.isascii() or " " in key:
@@ -150,8 +163,9 @@ def save(path, book, player):
     params = dict(markets="player_points", bookmakers=book, limit=50,
                   includeSids="true", oddsFormat="american", grouped="false")
     if player is not None:
-        if not text(player) or key in player or len(player) > 80:
-            sys.exit("Supply a player name or omit --player.")
+        if (not text(player) or key in player or len(player) > 80
+                or any(c in player for c in "%_\\")):
+            sys.exit("Use a partial player name without wildcards or omit --player.")
         params["player"] = player
     route = "/v1/sports/basketball_nba/props?" + urlencode(params)
     # Reserve a new, private output before spending any credits.
@@ -168,19 +182,31 @@ def save(path, book, player):
                 raise ValueError
             if response.length or response.getheader("x-result-degraded"):
                 raise ValueError
+            if response.getheader("x-ignored-parameters"):
+                sys.exit("Filter warning. Discard the empty file and check usage before retrying.")
             rows = decode(raw, book)
             f.write(raw)
-            remaining = response.getheader("x-requests-remaining", "")
+            remaining = balance(response.getheader("x-requests-remaining"))
+            stale = response.getheader("x-parlay-stale-age-seconds") is not None
+            cost = response.getheader("x-requests-last")
             more = response.getheader("x-result-has-more") == "true"
             partial = response.getheader("x-result-truncated") == "true"
         finally:
             conn.close()
     print(f"Saved {len(rows)} rows. Remaining credits: "
-          + (remaining if remaining and remaining.isdecimal() else "unknown"))
+          + (str(remaining) if remaining is not None else "unknown"))
     if more or partial:
         print("Partial page. No further requests made.")
+    if stale:
+        print("Server flagged a stale page. Check the update times before using these prices.")
+    if cost != "3" or remaining is None:
+        print("Check current cost and balance on your dashboard before another request.")
     if not rows:
         print("No rows on this page. Check the filters and coverage before spending more.")
+    elif not quotes(rows):
+        print("No usable full-game prices. Inspect the file before spending more.")
+    elif not (more or partial or stale) and cost == "3" and remaining is not None:
+        show_budget(remaining)
 
 
 def demo():
@@ -195,7 +221,8 @@ def demo():
 def main(argv=None):
     p = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     commands = p.add_subparsers(dest="cmd", required=True)
-    commands.add_parser("demo", help="Fictional example, no key or credits")
+    example = commands.add_parser("demo", help="Fictional example, no key or credits", allow_abbrev=False)
+    example.add_argument("--remaining", help="Estimate pages offline using a sample credit balance")
     inspect_page = commands.add_parser("inspect", help="Read one saved page offline", allow_abbrev=False)
     source = inspect_page.add_mutually_exclusive_group(required=True)
     source.add_argument("file", nargs="?", type=Path)
@@ -225,6 +252,11 @@ def main(argv=None):
             return
         if args.cmd == "demo":
             print("Fictional NBA example. The extra 23.5 line is a different selection.")
+            if args.remaining is not None:
+                credits = balance(args.remaining)
+                if credits is None:
+                    p.error("Use a whole credit balance of up to ten digits.")
+                show_budget(credits)
             earlier, later = demo()
         else:
             earlier, later = read(args.earlier), read(args.later)

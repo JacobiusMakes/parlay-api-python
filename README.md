@@ -192,6 +192,7 @@ Already have a key? [Export the NBA spreads once](#continue-with-your-own-accoun
 with your key for zero credits, or [budget six hours of checks](examples/nba-player-points/#how-many-nba-props-checks-fit-in-a-month).
 With a saved response, [find a line, price and update time](examples/nba-player-points/#check-one-saved-page-before-another-request)
 or [compare two player prices offline](examples/nba-player-points/#compare-two-nba-player-points-prices).
+Before another request, [see how many snapshots your remaining credits cover](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/nba-player-points#can-i-afford-the-second-snapshot).
 
 **Backtesting historical player props?** [Check a saved CSV before training](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/historical-export#did-all-the-player-prop-rows-arrive).
 Try a file that ends on a complete row but comes up one record short, then compare
