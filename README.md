@@ -75,6 +75,9 @@ A successful empty list can still cost credits. Row counts alone cannot confirm
 that both books quoted the same event or that a fantasy line has a cash price.
 [Practice matching two books on a public sample](#does-your-game-have-two-usable-quotes).
 
+Already have a feed? [Test what a second feed adds](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/odds-migration#is-a-second-odds-feed-worth-paying-for)
+when your first one misses a deadline. The NBA replay runs offline.
+
 Using an AI assistant instead? The [MCP server](https://github.com/JacobiusMakes/parlay-api-mcp#claude-code) connects to Claude Code with one command.
 
 Not included: live Pinnacle odds (a delayed pregame feed only), in-play bet365 or Caesars, Kalshi game prices for NBA, NFL, NHL or college games, and bet placement.
