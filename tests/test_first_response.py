@@ -392,7 +392,8 @@ class PlayerPointSnapshots(unittest.TestCase):
             if timeout:
                 response.read.side_effect = TimeoutError()
             response.status, response.length = status, length
-            headers = {"x-requests-remaining": "997", "x-result-has-more": str(partial).lower()}
+            headers = {"x-requests-last": "3", "x-requests-remaining": "997",
+                       "x-result-has-more": str(partial).lower()}
             headers.update(extra_headers or {})
             response.getheader.side_effect = headers.get
             with redirect_stdout(out), redirect_stderr(err):
@@ -465,6 +466,68 @@ class PlayerPointSnapshots(unittest.TestCase):
                 self.assertEqual(result, (False, 1, ""))
                 self.assertEqual(path.read_bytes(), b"")
             self.assertIn("No rows", self.run_cli(start + ["--spend-3"], [])[2])
+
+    def test_preflight_rejections_never_start_a_paid_save(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            for i, name in enumerate(("%", "Ari_Vale", "Ari\\Vale", "Ari%", " ", "A" * 81)):
+                path = Path(tmp) / f"player-{i}.json"
+                with self.subTest(name=name):
+                    self.assertEqual(self.run_cli(["save", str(path), "--book", "fanduel",
+                                                   "--player", name, "--spend-3"], [self.first]),
+                                     (False, 0, ""))
+                    self.assertFalse(path.exists())
+
+    def test_offline_pair_budget(self):
+        for raw in ("0", "2", "3", "5", "6", "29", "1000"):
+            ok, calls, out = self.run_cli(["demo", "--remaining", raw], key="")
+            self.assertEqual((ok, calls), (True, 0))
+            self.assertIn(f"Single pages left: {int(raw)//3}", out)
+            self.assertIn(f"New two-page pairs: {int(raw)//6}", out)
+            self.assertEqual("Short of one follow-up" in out, int(raw) < 3)
+        for raw in ("-1", "1e8", "3.0", "٣", "1" * 5000, "3, 3"):
+            self.assertEqual(self.run_cli(["demo", "--remaining", raw])[:2], (False, 0))
+
+    def test_budget_uses_only_reported_balance_and_usable_rows(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            def capture(n, headers, rows=None):
+                path = Path(tmp) / f"{n}.json"
+                ok, calls, out = self.run_cli(
+                    ["save", str(path), "--book", "fanduel", "--spend-3"],
+                    [self.first] if rows is None else rows, extra_headers=headers)
+                self.assertEqual((ok, calls), (True, 1))
+                return out
+            out = capture("good", {"x-requests-remaining": "29", "x-requests-last": "3"})
+            self.assertIn("Single pages left: 9", out)
+            self.assertIn("New two-page pairs: 4", out)
+            self.assertIn("Short of one follow-up", capture("low", {"x-requests-remaining": "2"}))
+            for i, raw in enumerate((None, "-1", "4, 4", "7.5", "٣", "1"*5000)):
+                out = capture(i, {"x-requests-remaining": raw})
+                self.assertIn("Remaining credits: unknown", out)
+                self.assertNotIn("Single pages left", out)
+            warnings = [{"x-result-has-more": "true"}, {"x-result-truncated": "true"},
+                        {"x-requests-last": "4"}, {"x-parlay-stale-age-seconds": "5"},
+                        {"x-requests-last": None}]
+            for i, header in enumerate(warnings):
+                self.assertNotIn("Single pages left", capture(f"warning-{i}", header))
+            self.assertNotIn("Single pages left", capture("empty", {}, []))
+            self.assertNotIn("Single pages left", capture("off", {}, [dict(self.first, suspended=True)]))
+
+    def test_ignored_filters_do_not_create_a_reusable_snapshot(self):
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "ignored.json"
+            self.assertEqual(self.run_cli(
+                ["save", str(path), "--book", "fanduel", "--spend-3", "--player", "Ari Vale"],
+                [self.first], extra_headers={"x-ignored-parameters": "player"}), (False, 1, ""))
+            self.assertEqual(path.read_bytes(), b"")
 
     def test_documented_demo_is_the_real_output(self):
         from pathlib import Path

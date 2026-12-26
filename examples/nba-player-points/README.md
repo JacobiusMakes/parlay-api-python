@@ -224,6 +224,38 @@ with the same update time are skipped. The result only describes the two pages.
 A missing match can reflect a different line, filters, paging or incomplete coverage.
 It cannot establish that a sportsbook took a market down.
 
+### Can I afford the second snapshot?
+
+You saved the first price and have 29 credits left. How many players can
+you check again before tipoff? Try this locally, with no key or API call.
+
+```sh
+python3 points.py demo --remaining 29
+```
+
+At three credits a page you can take **nine follow-up snapshots** if each
+needs one page. If you're starting from scratch, that's **four new pairs**
+with five credits left. Both estimates use the same balance. If several
+players are on one page, inspect that file for each player before paying
+for a separate request.
+
+For a month of checks, say you save one page per player at lunch and
+another before tipoff, for one book on 20 nights. Each separate player
+filter adds 20 × 2 × 3 = 120 credits to the monthly total.
+
+* **Eight filters per night** use 960 credits. [Free includes 1,000 a month](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=example&utm_campaign=nba_snapshot_pairs&utm_content=eight_filters), leaving 40 for other requests.
+* **Nine filters per night** use 1,080 credits. [Starter includes 20,000 a month for $5](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=example&utm_campaign=nba_snapshot_pairs&utm_content=nine_filters).
+
+Already have an account? [Check your plan and usage](https://parlay-api.com/dashboard/billing)
+or [compare allowances](https://parlay-api.com/pricing). Count extra pages,
+billable retries and other API activity too. Each save is a separate decision.
+A second request can return an empty page or a different line.
+
+After a save, the example uses the reported remaining credits for this
+estimate. It skips the estimate for a partial or flagged stale page, missing
+balance, missing or unexpected cost or no usable full-game prices. Check the actual
+selection in the file before spending more. Nothing runs on a timer.
+
 ### Optional paid steps for a future game
 
 **Each save requests one page for 3 credits, including an empty page. Two successful
@@ -233,7 +265,10 @@ outside source control. The command creates a new file and refuses to overwrite 
 
 For the first check, choose a game that will still be ahead of you tomorrow.
 Pick one book, `fanduel` or `draftkings`. You can add `--player "Player Name"`
-to narrow both requests to the same partial name.
+to narrow both requests to the same partial name. Both the coverage check and
+save reject `%`, `_` and backslash before connecting. If the API reports
+ignored parameters, the save stops without writing any rows. Check usage
+before retrying because the request may have cost credits.
 
 ```sh
 python3 points.py save before.json --book fanduel --spend-3
