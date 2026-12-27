@@ -437,7 +437,17 @@ A receiver projected for 68 yards finishes with 53. Meanwhile, the game's total 
 
 [Run the six-game Python notebook](https://github.com/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb) or [edit the cutoff in Colab](https://colab.research.google.com/github/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb). Compare signed and absolute errors for rising, falling and unchanged totals. The example uses fictional games and runs without a key.
 
-Collecting once a day? Compare two consecutive days before kickoff. If you have only one snapshot per game, use the last cell to score your projections with just a game ID, forecast and final yardage.
+Collecting once a day? Compare two consecutive days before kickoff. If you have only one snapshot per game, use the forecast-only cell to score your projections with just a game ID, forecast and final yardage.
+
+**Was 46.5 really flat?** [Move the two-minute jump in Colab](https://colab.research.google.com/github/JacobiusMakes/parlay-api-python/blob/main/examples/nfl-projection-error.ipynb#scrollTo=nfl-window-replay).
+A check every 15 minutes misses the trip to 49 and back. A minute-by-minute first hour catches it at minute 36 and misses it at minute 96.
+
+For four eight-hour Sundays, budget one US NFL totals request per check:
+
+- Every 15 minutes uses 128 credits. Check every minute for the first hour instead, then every 15 minutes, and the total is 352 credits. [Free includes 1,000 monthly credits](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=nfl_window_replay&utm_content=first_hour).
+- Every minute for all eight hours uses 1,920 credits. [Starter includes 20,000 credits for $5 a month](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=nfl_window_replay&utm_content=full_window).
+
+Allow for retries and other calls. [Compare plans](https://parlay-api.com/pricing) or [review existing usage](https://parlay-api.com/dashboard/billing).
 
 ## Compare an existing odds integration
 

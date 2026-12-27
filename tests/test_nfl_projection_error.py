@@ -141,6 +141,37 @@ class ReceivingYardsExampleTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 forecast(invalid)
 
+    def test_round_trip_and_monthly_credits(self):
+        replay = self.scope["poll_replay"]
+        self.assertEqual(replay(0), (128, None))
+        self.assertEqual(replay(1), (352, 36))
+        self.assertEqual(replay(8), (1920, 36))
+        self.assertEqual(replay(1, start=96), (352, None))
+        self.assertEqual(replay(8, start=96), (1920, 96))
+        self.assertEqual(replay(0, start=44), (128, 45))
+        self.assertEqual(replay(0, start=43), (128, None))
+        self.assertEqual(replay(0, start=60), (128, 60))
+        self.assertEqual(replay(8, start=477), (1920, 477))
+
+    def test_all_one_minute_offsets(self):
+        replay = self.scope["poll_replay"]
+        for hours in range(9):
+            for start in range(1, 478):
+                credits, seen = replay(hours, start=start)
+                self.assertEqual(credits, 4 * (hours * 60 + (8 - hours) * 4))
+                expected = next((m for m in (start, start + 1)
+                                 if m < hours * 60 or m % 15 == 0), None)
+                self.assertEqual(seen, expected)
+
+    def test_schedule_rejects_out_of_window_or_fractional_inputs(self):
+        replay = self.scope["poll_replay"]
+        for hours in (-1, 9, True, 1.5, "2", None):
+            with self.assertRaises(ValueError):
+                replay(hours)
+        for start in (0, -1, 478, True, 1.5, "5", None):
+            with self.assertRaises(ValueError):
+                replay(1, start=start)
+
     def test_no_error_estimate_for_empty_group(self):
         result = StringIO()
         with redirect_stdout(result):

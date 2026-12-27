@@ -8,6 +8,7 @@ on:
       - 'examples/price-pair.ipynb'
       - 'examples/pickem_*.py'
       - 'examples/finals-forecast.ipynb'
+      - 'examples/nfl-projection-error.ipynb'
       - 'examples/odds_dashboard.py'
       - 'examples/odds_workspace.py'
       - 'examples/odds-migration/**'
@@ -31,10 +32,12 @@ on:
       - 'examples/price-pair.ipynb'
       - 'examples/pickem_*.py'
       - 'examples/finals-forecast.ipynb'
+      - 'examples/nfl-projection-error.ipynb'
       - 'tests/test_dashboard.py'
       - 'tests/test_account_example.py'
       - 'tests/test_price_pair.py'
       - 'tests/test_finals_forecast.py'
+      - 'tests/test_nfl_projection_error.py'
       - 'tests/test_prop_comparison.py'
       - 'examples/odds_dashboard.py'
       - 'examples/odds_workspace.py'
@@ -76,6 +79,7 @@ jobs:
           python "$GITHUB_WORKSPACE/tests/test_installed_package.py"
           python "$GITHUB_WORKSPACE/tests/test_price_pair.py"
           python "$GITHUB_WORKSPACE/tests/test_finals_forecast.py"
+          python "$GITHUB_WORKSPACE/tests/test_nfl_projection_error.py"
           python "$GITHUB_WORKSPACE/tests/test_prop_comparison.py"
           python -m pytest -q --import-mode=importlib "$GITHUB_WORKSPACE/tests/test_odds_coverage.py" "$GITHUB_WORKSPACE/tests/test_first_response.py" "$GITHUB_WORKSPACE/tests/test_migration_example.py"
       - name: Check the pick'em examples with fictional rows
