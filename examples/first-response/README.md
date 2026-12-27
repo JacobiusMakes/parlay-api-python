@@ -1,6 +1,6 @@
 # Six checks after your first odds request
 
-Use the HTTP status and service error code to decide what to do with a failed request. For a successful request, inspect the actual selection and its timestamp before using the price. The examples below use invented records. The structured exception handling described here is covered here for Python SDK 0.3.5 and 0.3.6. See the [official GitHub releases](https://github.com/JacobiusMakes/parlay-api-python/releases) for installable wheels.
+Use the HTTP status and service error code to decide what to do with a failed request. For a successful request, inspect the actual selection and its timestamp before using the price. The examples below use invented records. The structured exception handling described here applies to Python SDK versions 0.3.5 through 0.3.7. See the [official GitHub releases](https://github.com/JacobiusMakes/parlay-api-python/releases) for installable wheels.
 
 | What you observe | How to interpret it | Next action |
 | --- | --- | --- |

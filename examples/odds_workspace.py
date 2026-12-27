@@ -376,7 +376,8 @@ def validate_response(payload, args):
 def error_code(error):
     """The service's machine code from an error body, only to choose a fixed message."""
     try:
-        detail = json.loads(error.read(10_000)).get("detail")
+        body = json.loads(error.read(10_000))
+        detail = body.get("detail", body)
         return detail.get("error") if isinstance(detail, dict) else None
     except (AttributeError, ValueError, TypeError, OSError):
         return None
@@ -384,10 +385,10 @@ def error_code(error):
 
 def http_hint(status, code, full):
     """A fixed sentence for a failed request. Nothing from the server is printed."""
-    if code in ("OUT_OF_USAGE_CREDITS", "CREDIT_LIMIT_REACHED"):
+    if full and status == 403 and code in ("OUT_OF_USAGE_CREDITS", "CREDIT_LIMIT_REACHED"):
         return (
-            ". Not enough credits are left this month for this request. Your reset date "
-            "and plans: https://parlay-api.com/dashboard"
+            ". Not enough credits for this request. Wait for the allowance to reset or "
+            "review your plan at https://parlay-api.com/dashboard/billing"
         )
     if status == 429:
         if full:
@@ -490,10 +491,19 @@ def main(argv=None, prog=None):
     )
     for issue in issues[:25]:
         print(json.dumps(issue, ensure_ascii=True), file=sys.stderr)
-    if rows and args.find_example:
+    if rows and not args.full:
+        # Preserve the existing discovery campaign. Never put keys, response fields or event IDs in the URL.
+        query = {
+            "next": f"/playground?sport={args.sport}&markets=h2h#project",
+            "utm_source": "python_sdk",
+            "utm_medium": "cli",
+            "utm_campaign": "first_csv" if args.find_example else "first_board_037",
+        }
+        if not args.find_example:
+            query["utm_content"] = args.sport
         print(
-            "To request your own sport and markets, create an account for an API key: "
-            "https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=cli&utm_campaign=first_csv",
+            "Get a free key and open the same sport and market: "
+            "https://parlay-api.com/signup?" + urlencode(query),
             file=sys.stderr,
         )
     if not rows:
