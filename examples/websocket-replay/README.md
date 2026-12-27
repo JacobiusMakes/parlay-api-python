@@ -29,3 +29,45 @@ python3 examples/websocket_stream.py basketball_nba --frames 3
 ```
 
 For a free browser exercise, try the [streaming guide and fictional event](https://parlay-api.com/live-odds-api?utm_source=github&utm_medium=developer_example&utm_campaign=sports_data_preview&utm_content=ws_replay).
+
+## Why did my odds WebSocket close?
+
+If your application reads game lines over REST but your first odds socket
+closes with **4001**, check which account owns the key. This feed requires
+Business or higher. Increasing a REST request budget alone won’t open it.
+
+Try a refusal locally before connecting. From the repository root run this
+with Python. It reads no key and makes no network requests.
+
+```python
+from examples.websocket_stream import close_summary
+
+for code in (4001, 4002, 1008):
+    print(close_summary(code))
+```
+
+- **4001** — check the [current subscription](https://parlay-api.com/dashboard/billing) for this key.
+- **4002** — close idle connections. Each new invocation opens a separate socket.
+- **1008** — check the credential. **4003** means the key didn’t arrive.
+- **4004** — check the account allowance and reset time.
+- **4005** — review both the request filters and the account status.
+
+The example uses the close code received from the server. It never prints
+the server's free-text reason or reconnects automatically. An HTTP refusal
+before the WebSocket opens can leave you without a close code. A connection
+acknowledgement or a heartbeat alone tells you nothing about the latest price.
+
+### How much would an NBA scoreboard cost?
+
+For one pregame NBA moneyline board in one US region, assume a single
+shared request per refresh. Run for two hours on each of 30 nights in one
+billing month. The standard odds request costs one credit for this combination.
+
+- Every five minutes uses 24 checks per night, or **720 credits**. [Free includes 1,000 credits](https://parlay-api.com/signup?utm_source=github&utm_medium=python_example&utm_campaign=odds_stream_access&utm_content=five_minutes).
+- Every 15 seconds uses 480 checks per night, or **14,400 credits**. [Starter includes 20,000 for $5 a month](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=github&utm_medium=python_example&utm_campaign=odds_stream_access&utm_content=fifteen_seconds).
+- For push updates, [Business starts at $40 a month](https://parlay-api.com/signup?tier=business&billing_interval=month&utm_source=github&utm_medium=python_example&utm_campaign=odds_stream_access&utm_content=odds_socket). Odds WebSocket messages cost zero credits. Separate REST checks and recovery requests still count.
+
+These estimates assume no other usage. Polling can miss a move between two
+checks. A stream can also combine updates or miss changes during a disconnect.
+Verify your books and markets before subscribing. Check [stream access](https://parlay-api.com/docs/websocket#errors),
+[credit costs](https://parlay-api.com/limits) and [current prices](https://parlay-api.com/pricing).

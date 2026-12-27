@@ -14,6 +14,25 @@ import sys
 from urllib.parse import urlencode
 
 
+def close_summary(code):
+    """Interpret a peer close on this odds route without printing its reason."""
+    hints = {
+        1000: "The stream ended normally before the requested frame count.",
+        1008: "Check the API key for this account.",
+        1013: "Stream temporarily unavailable. Check service status before trying later.",
+        4001: ("Odds streaming requires Business or higher. Check the plan for this key "
+               "at https://parlay-api.com/dashboard/billing or use scheduled REST requests."),
+        4002: "Connection cap reached. Close idle connections for this key.",
+        4003: "The API key was missing. Check that the X-API-Key header reached the server.",
+        4004: "Check the remaining account allowance and reset time.",
+        4005: "Check the request filters and account status before trying again.",
+    }
+    if code is None:
+        return "The connection ended without a server close code."
+    hint = hints.get(code, "This code is unrecognized. Check the odds stream documentation.")
+    return f"Odds WebSocket closed ({int(code)}). {hint}"
+
+
 def frame_summary(raw):
     """Describe the received frame without printing URLs, keys or row contents."""
     try:
@@ -23,6 +42,8 @@ def frame_summary(raw):
     if not isinstance(frame, dict):
         return "Unexpected frame shape."
     kind = frame.get("type")
+    if kind == "connected":
+        return "Connected. No price in this acknowledgement."
     if kind in ("initial_state", "odds_update"):
         rows = frame.get("data")
         if not isinstance(rows, list):
@@ -68,13 +89,18 @@ def main(argv=None):
         print("Set a valid PARLAY_API_KEY privately before opening a connection.", file=sys.stderr)
         return 2
     try:
-        from websockets.exceptions import WebSocketException
+        from websockets.exceptions import ConnectionClosed, WebSocketException
         from websockets.sync.client import connect
     except ImportError:
         print("This live example requires websockets 11 or newer.", file=sys.stderr)
         return 2
     try:
         stream(connect, args.sport, args.event, key, args.frames)
+    except ConnectionClosed as error:
+        received = error.rcvd
+        print(close_summary(received.code if received is not None else None),
+              "No reconnect was attempted.", file=sys.stderr)
+        return 1
     except (OSError, WebSocketException):
         print("The connection ended before the sample finished. No reconnect was attempted.", file=sys.stderr)
         return 1
