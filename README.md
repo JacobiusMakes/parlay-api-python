@@ -637,7 +637,8 @@ before spending another credit. If the request failed, [look up the status](http
 and check usage before trying again. A timeout can still consume credits.
 
 Without `--full` the starter uses the demo even if a key is set. Omitting
-`--sport` selects NBA in 0.3.7 and MLB in 0.3.6. Full mode defaults to `include_live=true` and accepts
+`--sport` selects NBA in the repository version and the 0.3.7 wheel. The 0.3.6
+wheel defaults to MLB. Full mode defaults to `include_live=true` and accepts
 `h2h`, `spreads` and `totals` for the same six sports as the demo. Additional
 markets can increase the cost.
 
