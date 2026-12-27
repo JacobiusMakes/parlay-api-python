@@ -1,3 +1,5 @@
+from decimal import Decimal
+import io
 import sys
 import unittest
 from copy import deepcopy
@@ -26,6 +28,76 @@ class PricePairTests(unittest.TestCase):
         self.assertEqual(example.stake_split(row["price_a"], row["price_b"], 100), (50, 50, 5))
         self.books[1]["markets"][0]["outcomes"].reverse()
         self.assertEqual(self.scan(), [row])
+
+    def test_split_preserves_an_odd_cent(self):
+        a, b, lower = example.stake_split(110, 110, 100.01)
+        self.assertEqual((a, b, lower), (Decimal("50.00"), Decimal("50.01"), Decimal("4.99")))
+        self.assertEqual(a + b, Decimal("100.01"))
+
+    def test_rounding_can_remove_the_apparent_gain(self):
+        self.assertEqual(example.stake_split(110, 110, "0.11"),
+                         (Decimal("0.05"), Decimal("0.06"), Decimal("-0.01")))
+        self.assertEqual(example.stake_split(-110, 110, "100")[2], Decimal("-0.01"))
+
+    def test_invalid_amount_stops_before_account_request(self):
+        with patch.object(example, "find_h2h_arbs") as request:
+            for value in ("0.01", "0.001", "10.009", "-1", "nan", "inf", "0"):
+                argv = ["arb_finder.py", self.sport, "--bankroll", value]
+                with self.subTest(value=value), patch.object(sys, "argv", argv), \
+                     patch.dict("os.environ", {"PARLAY_API_KEY": "unused-fixture"}), \
+                     patch("sys.stderr", io.StringIO()), self.assertRaises(SystemExit) as stop:
+                    example.main()
+                self.assertEqual(stop.exception.code, 2)
+            request.assert_not_called()
+
+    def test_cent_split_matches_best_lower_payout_by_enumeration(self):
+        # Compute integer gross returns directly from American prices.
+        def gross(cents, price):
+            return cents + (cents * price // 100 if price > 0 else cents * 100 // -price)
+
+        for first in (100, 110, -106, -250, 425):
+            for second in (100, 112, -115, 300, -550):
+                for cents in range(2, 102):
+                    amount = Decimal(cents) / 100
+                    a, b, net = example.stake_split(first, second, amount)
+                    self.assertEqual(a + b, amount)
+                    self.assertGreaterEqual(min(a, b), Decimal("0.01"))
+                    best = max(min(gross(i, first), gross(cents - i, second))
+                               for i in range(1, cents))
+                    self.assertEqual(net * 100, best - cents)
+                    self.assertEqual(min(gross(int(a * 100), first),
+                                         gross(int(b * 100), second)), best)
+
+    def test_notebook_and_cli_share_the_cent_model(self):
+        import inspect
+        import json
+        notebook = Path(__file__).resolve().parents[1] / "examples" / "price-pair.ipynb"
+        cells = json.loads(notebook.read_text(encoding="utf-8"))["cells"]
+        code = next("".join(c["source"]) for c in cells if c["id"] == "whole-cents")
+        self.assertIn(inspect.getsource(example.stake_split).strip(), code)
+        with patch("sys.stdout", new_callable=io.StringIO) as out:
+            exec(code, {"HOME_PRICE": 110, "AWAY_PRICE": 110})
+        self.assertIn("50.00 / 50.01", out.getvalue())
+        self.assertIn("+4.99", out.getvalue())
+
+    def test_account_example_makes_one_us_moneyline_request(self):
+        import json
+        from urllib.parse import parse_qs, urlsplit
+
+        args = ["arb_finder.py", self.sport, "--bankroll", "100.01"]
+        with patch.dict("os.environ", {"PARLAY_API_KEY": "unused-fixture"}, clear=True), \
+             patch.object(sys, "argv", args), patch("sys.stdout", new_callable=io.StringIO) as out, \
+             patch("urllib.request.urlopen") as request:
+            response = request.return_value.__enter__.return_value
+            response.headers = {}
+            response.read.return_value = json.dumps([self.event]).encode()
+            self.assertEqual(example.main(), 0)
+        request.assert_called_once()
+        url = urlsplit(request.call_args.args[0].full_url)
+        self.assertEqual(url.path, "/v4/sports/basketball_nba/odds")
+        self.assertEqual(parse_qs(url.query), {"regions": ["us"], "markets": ["h2h"],
+                                               "oddsFormat": ["american"], "dateFormat": ["iso"]})
+        self.assertIn("Lower modeled net +4.99 on 100.01", out.getvalue())
 
     def test_missing_sides_at_separate_books(self):
         self.books[0]["markets"][0]["outcomes"].pop()

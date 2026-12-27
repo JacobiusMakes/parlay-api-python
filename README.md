@@ -350,6 +350,25 @@ This checks bookmaker keys only. A listed book can still lack a team price or ma
 
 Need to check a specific game? [Get a free key and start an NBA moneyline project](https://parlay-api.com/signup?next=%2Fplayground%3Fsport%3Dbasketball_nba%26markets%3Dh2h%23project&utm_source=python_sdk&utm_medium=readme&utm_campaign=python_two_books&utm_content=fixture_nba_project). Review [access and request costs](https://parlay-api.com/pricing) before a keyed request. The CSV example below works without an account.
 
+## Does a two-book price gap survive rounding?
+
+Try a fictional NBA arbitrage check from the repository root. Both teams are +110 at different books. There's one extra cent to place.
+
+```sh
+python examples/arb_finder.py --example --bankroll 100.01
+```
+
+Two amounts of 50.01 would spend 100.02. Instead the example splits **50.00 / 50.01**. If the first team wins, the gross return is 105.00. If the second wins, it's 105.02 after dropping fractions of a cent. The lower net is **4.99** before fees. [Change a price in the notebook](https://github.com/JacobiusMakes/parlay-api-python/blob/main/examples/price-pair.ipynb) and see what happens to the gap.
+
+For one account request, set `PARLAY_API_KEY` privately and run `python examples/arb_finder.py basketball_nba --bankroll 100.01`. The example fetches one US moneyline board and compares the books in Python. It doesn't check simultaneous availability, limits, fees or settlement rules. Both sides must have identical terms and exactly one winner. An empty result can also mean there were no eligible pairs.
+
+**What would repeated checks cost?** One US moneyline request [costs one credit](https://parlay-api.com/limits) regardless of how many pairs you compare locally. For three hours on 24 nights in a month, excluding retries and other calls:
+
+- Every five minutes · 36 checks a night × 24 = **864 credits**. [Free includes 1,000 credits](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=readme&utm_campaign=two_book_cents&utm_content=five_minutes).
+- Every minute · 180 checks a night × 24 = **4,320 credits**. [Starter includes 20,000 credits for $5 a month](https://parlay-api.com/signup?tier=starter&billing_interval=month&utm_source=python_sdk&utm_medium=readme&utm_campaign=two_book_cents&utm_content=one_minute).
+
+The script runs once. Polling more often can still miss changes between checks. [Compare plans](https://parlay-api.com/pricing) or [review your current account](https://parlay-api.com/dashboard/billing).
+
 ## Get your first CSV without a key
 
 To try the comparison before installing Python, [open the basketball quickstart in Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/01-quickstart.ipynb) and choose **Run all**. Two fictional bookmakers quote the Comets and Owls. The notebook shows which book offers the higher payout for each team. The default exercise makes no API calls.
