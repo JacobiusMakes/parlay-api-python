@@ -576,6 +576,10 @@ Both have offline examples. Actual odds streaming requires
 [Business or higher](https://jacobiusmakes.github.io/parlayapi-collections/odds-stream-timing/#access).
 Test the market and book you need before choosing a plan.
 
+[Why did my odds WebSocket close?](https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/websocket-replay#why-did-my-odds-websocket-close)
+Run the offline close-code example, then compare the cost of a five-minute
+scoreboard, a 15-second scoreboard and an odds stream.
+
 ## Continue with your own account
 
 The demo gives you moneylines. For a first account request, try **pregame NBA

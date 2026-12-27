@@ -111,6 +111,67 @@ class ReplayTests(unittest.TestCase):
 
 
 class LiveSampleTests(unittest.TestCase):
+    def test_connected_does_not_claim_a_price_or_echo_payload(self):
+        self.assertEqual(live.frame_summary('{"type":"connected","key":"private-test"}'),
+                         "Connected. No price in this acknowledgement.")
+
+    @unittest.skipIf(connect is None, "install the ws extra for transport tests")
+    def test_received_close_codes_on_one_local_connection_each(self):
+        for code, hint in [(4001, "Business"), (4002, "idle connections"),
+                           (4003, "missing"), (1008, "API key"), (4004, "allowance"),
+                           (4005, "request"), (1013, "unavailable"),
+                           (1000, "ended normally"), (4999, "unrecognized")]:
+            with self.subTest(code=code):
+                observed = []
+
+                def handler(ws):
+                    observed.append(ws.request.headers["X-API-Key"])
+                    ws.close(code=code, reason="private-test / fake URL / Business")
+
+                with serve(handler, "127.0.0.1", 0) as server:
+                    worker = threading.Thread(target=server.serve_forever)
+                    worker.start()
+                    try:
+                        def local_connect(url, **options):
+                            port = server.socket.getsockname()[1]
+                            return connect(f"ws://127.0.0.1:{port}/", **options)
+
+                        output = io.StringIO()
+                        with patch.dict(os.environ, {"PARLAY_API_KEY": "dummy-token"}), \
+                                patch("websockets.sync.client.connect", side_effect=local_connect) as dial, \
+                                contextlib.redirect_stderr(output), contextlib.redirect_stdout(output):
+                            self.assertEqual(live.main(["basketball_nba"]), 1)
+                        dial.assert_called_once()
+                    finally:
+                        server.shutdown()
+                        worker.join(timeout=5)
+                        self.assertFalse(worker.is_alive())
+                self.assertEqual(observed, ["dummy-token"])
+                message = output.getvalue()
+                self.assertIn(str(code), message)
+                self.assertIn(hint, message)
+                self.assertIn("No reconnect", message)
+                self.assertNotIn("private-test", message)
+                self.assertNotIn("dummy-token", message)
+                if code != 4001:
+                    self.assertNotIn("Business", message)
+
+    @unittest.skipIf(connect is None, "install the ws extra for transport tests")
+    def test_client_sent_code_is_not_a_server_refusal(self):
+        from websockets.exceptions import ConnectionClosedError
+        from websockets.frames import Close
+
+        error = ConnectionClosedError(None, Close(4001, "private-test"), None)
+        output = io.StringIO()
+        with patch.dict(os.environ, {"PARLAY_API_KEY": "private-test"}), \
+                patch("websockets.sync.client.connect", side_effect=error) as dial, \
+                contextlib.redirect_stderr(output), contextlib.redirect_stdout(output):
+            self.assertEqual(live.main(["basketball_nba"]), 1)
+        dial.assert_called_once()
+        self.assertIn("No reconnect", output.getvalue())
+        for detail in ("4001", "Business", "private-test"):
+            self.assertNotIn(detail, output.getvalue())
+
     def test_distinct_frame_kinds_and_private_malformed_data(self):
         cases = [
             ('{"type":"odds_update","data":[{}]}', "Odds update: 1 returned rows."),
