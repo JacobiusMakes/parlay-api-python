@@ -10,9 +10,14 @@ make one public NBA request without a key:
 ```sh
 python3 -m venv .venv
 . .venv/bin/activate
-python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.6/parlay_api-0.3.6-py3-none-any.whl
+python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.7/parlay_api-0.3.7-py3-none-any.whl
 python -m parlay_api --sport basketball_nba > odds.csv
 ```
+
+**Updating an existing job?** Version 0.3.7 defaults to NBA, including with
+`--full`. Pass `--sport baseball_mlb` to keep MLB. If both key variables are
+set, the Python client now prefers `PARLAY_API_KEY` over `PARLAYAPI_KEY`.
+Check which account your job will use [before switching](https://github.com/JacobiusMakes/parlay-api-python/releases/tag/v0.3.7).
 
 ## How much will my NBA model use?
 
@@ -375,12 +380,12 @@ To try the comparison before installing Python, [open the basketball quickstart 
 
 En español, [prueba el ejemplo de cuotas de la NBA en Colab](https://colab.research.google.com/github/JacobiusMakes/parlayapi-notebooks/blob/main/primera-consulta-nba.ipynb) para convertir dos precios ficticios en una tabla de pandas. Si trabajas con fútbol, [evalúa un pronóstico 1X2 en los 380 partidos de La Liga 2024/25](https://jacobiusmakes.github.io/parlayapi-notebooks/es/laliga-1x2/).
 
-Install the 0.3.6 wheel for Python 3.9 or later, then make one public NBA request.
+Install the 0.3.7 wheel for Python 3.9 or later, then make one public NBA request.
 The CSV keeps the source's fractional-second precision in the bookmaker and market
 update columns. Missing or invalid clocks leave the corresponding cell empty.
 
 ```bash
-python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.6/parlay_api-0.3.6-py3-none-any.whl
+python -m pip install https://github.com/JacobiusMakes/parlay-api-python/releases/download/v0.3.7/parlay_api-0.3.7-py3-none-any.whl
 python -m parlay_api --sport basketball_nba > odds.csv
 ```
 
@@ -404,9 +409,10 @@ python -m parlay_api --find-example > odds.csv
 It checks NBA, MLB and NHL in order and moves on only when the previous
 board returned zero events. It stops on a nonempty board or an error, including
 a rate limit. Diagnostics go to stderr and the CSV goes to stdout. With no
-arguments the 0.3.6 CLI makes one MLB request, which returns no games outside the
-baseball season; the repository version requests NBA. Both demo modes ignore any API
-key in the environment.
+arguments the 0.3.7 CLI makes one NBA request. Both demo modes ignore any API
+key in the environment. When the CSV has usable prices, the link in the terminal
+opens free signup with the selected sport and moneyline market. It carries no
+prices or credentials. The program never opens the link or schedules another run.
 
 When your example has the fields you need, [create an account for your own API key](https://parlay-api.com/signup?utm_source=python_sdk&utm_medium=quickstart&utm_campaign=first_csv). Already signed up? [Switch from demo moneylines to NBA spreads](#continue-with-your-own-account).
 
@@ -441,7 +447,7 @@ python -c "from importlib.metadata import version; print(version('parlay-api'))"
 python -m parlay_api --help
 ```
 
-The wheel linked above reports `0.3.6`. Compare that value with the version
+The wheel linked above reports `0.3.7`. Compare that value with the version
 in your environment and the [current PyPI listing](https://pypi.org/project/parlay-api/).
 Both verification commands run locally. If a deadline matters to your report,
 keep the time you received the response alongside the source clock.
@@ -631,7 +637,7 @@ before spending another credit. If the request failed, [look up the status](http
 and check usage before trying again. A timeout can still consume credits.
 
 Without `--full` the starter uses the demo even if a key is set. Omitting
-`--sport` selects NBA in the repository version and MLB in the 0.3.6 package. Full mode defaults to `include_live=true` and accepts
+`--sport` selects NBA in 0.3.7 and MLB in 0.3.6. Full mode defaults to `include_live=true` and accepts
 `h2h`, `spreads` and `totals` for the same six sports as the demo. Additional
 markets can increase the cost.
 
@@ -667,7 +673,7 @@ pass `api_key=` as above. The command-line starter uses `PARLAY_API_KEY` only.
 
 ### Check game-line coverage before spending credits
 
-In the repository version of the Python client, `odds_coverage` makes one
+In Python client 0.3.7, `odds_coverage` makes one
 authenticated, zero-credit request. For example, to check recent EPL moneylines
 for bet365 and Caesars:
 
