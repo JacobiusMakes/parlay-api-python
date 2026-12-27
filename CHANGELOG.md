@@ -2,8 +2,12 @@
 
 Using the [0.3.3 package on PyPI](https://pypi.org/project/parlay-api/0.3.3/)? [Run its price converters in Jupyter](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlay-api-python%2Fmain%2Fexamples%2Fprice-pair.ipynb) with two fictional basketball quotes. Change the away price from +110 to −110 to see why the modeled surplus disappears. The notebook needs no account or API key.
 
-## Unreleased
+## 0.3.7 - 2026-12-27
 
+- After a usable public CSV, the terminal offers a free signup link back to the same
+  sport and moneyline request. No link is opened by the CLI. The CSV stays unchanged.
+- Only an authenticated HTTP 403 with a recognized credit code directs users to billing.
+  Top-level and nested error codes are supported. A rate limit still calls for a pause.
 - The command-line starter says in plain words when credits or a request limit run out,
   and when a board has no games. Server text is still not printed.
 - The `ev` help no longer says that results are compared with Pinnacle, which is not served

@@ -59,6 +59,53 @@ class WorkspaceTests(unittest.TestCase):
             code = starter.main(list(argv))
         return code, stdout.getvalue(), stderr.getvalue(), opener
 
+    def test_demo_handoff_keeps_sport_and_stays_out_of_csv(self):
+        for sport in sorted(starter.SPORTS):
+            data = copy.deepcopy(CAPTURE)
+            data["sport_key"] = sport
+            for event in data["events"]:
+                event["sport_key"] = sport
+            code, out, err, opener = self.run_cli(["--sport", sport], json.dumps(data).encode())
+            self.assertEqual(code, 0)
+            opener.open.assert_called_once()
+            self.assertNotIn("signup", out)
+            url = urlparse(err.strip().split()[-1])
+            self.assertEqual((url.scheme, url.netloc, url.path), ("https", "parlay-api.com", "/signup"))
+            self.assertEqual(parse_qs(url.query), {
+                "next": [f"/playground?sport={sport}&markets=h2h#project"],
+                "utm_source": ["python_sdk"], "utm_medium": ["cli"],
+                "utm_campaign": ["first_board_037"], "utm_content": [sport],
+            })
+
+    def test_no_signup_or_upgrade_prompt_for_no_rows_or_keyed_success(self):
+        for args, body in [([], b'{"demo":true,"events":[]}'),
+                           (["--full", "--sport", "baseball_mlb"], json.dumps(CAPTURE["events"]).encode())]:
+            code, out, err, opener = self.run_cli(args, body, environ={"PARLAY_API_KEY": "offline"})
+            self.assertEqual(code, 0)
+            self.assertNotIn("/signup", err + out)
+            self.assertNotIn("/billing", err + out)
+            opener.open.assert_called_once()
+
+    def test_only_explicit_full_credit_refusals_point_to_billing(self):
+        for args, status, machine, billing in [
+            (["--full"], 403, "OUT_OF_USAGE_CREDITS", True),
+            (["--full"], 403, "CREDIT_LIMIT_REACHED", True),
+            (["--full"], 403, "HISTORICAL_LIMIT", False),
+            (["--full"], 429, "OUT_OF_USAGE_CREDITS", False),
+            (["--full"], 401, "OUT_OF_USAGE_CREDITS", False),
+            ([], 403, "OUT_OF_USAGE_CREDITS", False),
+        ]:
+            for body in ({"detail": {"error": machine}}, {"error": machine}):
+                error = HTTPError("https://example.invalid", status, "", {}, io.BytesIO(json.dumps(body).encode()))
+                code, out, err, opener = self.run_cli(args, error=error, environ={"PARLAY_API_KEY": "offline"})
+                self.assertEqual((code, out), (1, ""))
+                self.assertEqual("https://parlay-api.com/dashboard/billing" in err, billing)
+                self.assertEqual("Not enough credits" in err, billing)
+                self.assertNotIn("Your reset date", err)
+                self.assertNotIn("/signup", err)
+                self.assertTrue(error.closed)
+                opener.open.assert_called_once()
+
     def test_capture_integrity_and_ambiguity(self):
         provenance = json.loads(CAPTURE_PATH.with_suffix(".provenance.json").read_text())
         self.assertFalse(provenance["authenticated"])
