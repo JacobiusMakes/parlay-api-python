@@ -9,8 +9,11 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
+from decimal import Decimal
+from fractions import Fraction
 import math
 import os
+import re
 from pathlib import Path
 import sys
 
@@ -97,12 +100,31 @@ def find_h2h_arbs(api: ParlayAPI, sport: str, min_edge_pct: float) -> list[dict]
     return compare_events(api.odds(sport, markets="h2h", odds_format="american"), sport, min_edge_pct)
 
 
-def stake_split(price_a: float, price_b: float, bankroll: float) -> tuple[float, float, float]:
-    """Equal-payout arithmetic for two mutually exclusive, exhaustive outcomes."""
-    dec_a = ParlayAPI.american_to_decimal(price_a)
-    dec_b = ParlayAPI.american_to_decimal(price_b)
-    stake_a = bankroll / (1.0 + dec_a / dec_b)
-    return stake_a, bankroll - stake_a, stake_a * dec_a - bankroll
+def stake_split(price_a, price_b, bankroll):
+    """Return two whole-cent amounts and the lower net after flooring gross returns."""
+    def gross_multiplier(price):
+        p = Fraction(str(price))
+        if abs(p) < 100:
+            raise ValueError("Use American prices of +100 or higher or -100 or lower")
+        return 1 + (p / 100 if p > 0 else 100 / -p)
+
+    total = Fraction(str(bankroll)) * 100
+    if total.denominator != 1 or total < 2:
+        raise ValueError("Use at least two cents and no fractional cents")
+    cents = int(total)
+    a, b = gross_multiplier(price_a), gross_multiplier(price_b)
+
+    # One return increases as the other falls. Only the two whole-cent
+    # neighbors of the equal-return split can improve the lower return.
+    left = (cents * b) // (a + b)
+    candidates = [i for i in (left, left + 1) if 0 < i < cents]
+
+    def lower_return(i):
+        return min(i * a, (cents - i) * b)
+
+    first = max(candidates, key=lower_return)
+    net = lower_return(first) // 1 - cents
+    return Decimal(first) / 100, Decimal(cents - first) / 100, Decimal(net) / 100
 
 
 def fictional_event():
@@ -120,7 +142,7 @@ def main() -> int:
     parser.add_argument("sport", nargs="?")
     parser.add_argument("--example", action="store_true", help="Run the fictional basketball example offline")
     parser.add_argument("--min-edge", type=float, default=0.5, help="Minimum implied-total gap in percentage points")
-    parser.add_argument("--bankroll", type=float, default=1000.0, help="Illustrative total for payout arithmetic")
+    parser.add_argument("--bankroll", default="1000.00", help="Illustrative total in whole cents, e.g. 100.01")
     parser.add_argument("--top", type=int, default=10)
     parser.add_argument("--api-key", default=os.environ.get("PARLAY_API_KEY"))
     args = parser.parse_args()
@@ -128,8 +150,10 @@ def main() -> int:
         parser.error("Choose --example or supply one sport")
     if not math.isfinite(args.min_edge) or args.min_edge < 0 or args.top < 1:
         parser.error("Use a nonnegative finite threshold and a positive --top")
-    if not math.isfinite(args.bankroll) or args.bankroll <= 0:
-        parser.error("Use a positive finite illustrative amount")
+    amount = re.fullmatch(r"(?:[0-9]{1,18}(?:[.][0-9]{0,2})?|[.][0-9]{1,2})", args.bankroll)
+    if not amount or Decimal(args.bankroll) < Decimal("0.02"):
+        parser.error("Use at least 0.02 with at most two decimal places")
+    args.bankroll = Decimal(args.bankroll)
     if args.example:
         event = fictional_event()
         rows = compare_events([event], event["sport_key"], args.min_edge)
@@ -153,7 +177,8 @@ def main() -> int:
         print(f"  {row['team_a']} {row['price_a']:+g} at {row['book_a']}, modeled amount {first:.2f}")
         print(f"  {row['team_b']} {row['price_b']:+g} at {row['book_b']}, modeled amount {second:.2f}")
         print(f"  Implied total {row['implied_total']:.2f}% | Gap below 100% {row['edge_pct']:.2f} percentage points")
-        print(f"  Modeled net {difference:+.2f} on {args.bankroll:.2f}, before fees")
+        print(f"  Lower modeled net {difference:+.2f} on {args.bankroll:.2f}, before fees")
+    print("Gross returns are rounded down to cents. A price gap alone may leave no gain.")
     print("Assumes both quotes are accepted on identical settlement terms and exactly one side wins.")
     return 0
 
