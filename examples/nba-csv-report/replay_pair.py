@@ -11,7 +11,7 @@ import sys
 from decimal import Decimal
 from pathlib import Path
 
-from report import american_price, load_rows
+from report import ambiguous, american_price, load_rows
 
 
 COLUMNS = ("event_id", "book", "market", "period", "selection", "updated_utc",
@@ -43,7 +43,10 @@ def replay_pair(source, *, event, team, books, received_at):
         raise ValueError("Choose an event ID and team present in this NBA export.")
     result = []
     for book in books:
-        matched = [r for r in groups.get((event, book), []) if r["outcome_name"] == team]
+        rows = groups.get((event, book), [])
+        if ambiguous(rows, events[event]):
+            raise ValueError(f"{book}: duplicate or unexpected outcomes for the selected game.")
+        matched = [r for r in rows if r["outcome_name"] == team]
         if len(matched) != 1:
             raise ValueError(f"{book}: expected one selected team price, found {len(matched)}.")
         row = matched[0]
