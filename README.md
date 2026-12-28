@@ -19,6 +19,10 @@ python -m parlay_api --sport basketball_nba > odds.csv
 set, the Python client now prefers `PARLAY_API_KEY` over `PARLAYAPI_KEY`.
 Check which account your job will use [before switching](https://github.com/JacobiusMakes/parlay-api-python/releases/tag/v0.3.7).
 
+Convert American odds to decimal and remove the margin from a complete market. Try one request without a key.
+
+[NHL odds in Python](examples/nhl.en-CA.md) · [LNH en Python](examples/nhl.fr-CA.md) · [Cuotas de fútbol en Python](examples/football-1x2.es.md) · [Odds de futebol em Python](examples/football-1x2.pt-BR.md)
+
 ## How much will my NBA model use?
 
 Check every five minutes for four hours on 20 nights and you have **960 checks**.
