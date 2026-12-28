@@ -2,7 +2,15 @@
 
 Which bookmaker supplied both team prices? Which market supplied a timestamp? Generate a standalone HTML report with Python 3.9 or newer. The reporter reads a local CSV and the resulting page works offline.
 
-[Download the report kit](https://github.com/JacobiusMakes/parlay-api-python/releases/download/nba-csv-report-v1.2/nba-csv-report.zip). Open `fictional-report.html` to see the example immediately. North has both prices. South has only the Owls price, with its market time missing.
+[Download the report kit](https://github.com/JacobiusMakes/parlay-api-python/releases/download/nba-csv-report-v1.3/nba-csv-report.zip). Open `fictional-report.html` to see the example immediately. North has both prices. South has only the Owls price, with its market time missing.
+
+## Does your NBA sample have two complete books?
+
+In the fictional game, North has an Owls price and a Foxes price. South has only an Owls price. That leaves **zero of one game** with two complete books, even though you can compare the Owls at two books. The replay still accepts a single team price per book. An extra outcome or duplicate team in either selected book stops the replay, even when that row belongs to the other team.
+
+The report counts distinct event IDs in the CSV. Each complete book key needs both named teams and two valid American prices. Missing games cannot enter the denominator. Verify market times, availability and settlement rules separately.
+
+When at least one game has two complete books, the report also shows how to budget a private project. One US NBA moneyline board covers the games returned in that request. At one credit per board every five minutes over 20 nights, four hours a night uses 960 credits and six hours uses 1,440. Allow for other calls and retries. The report works offline. Opening a plan link is optional and sends no CSV fields.
 
 To regenerate the example in the extracted directory:
 
