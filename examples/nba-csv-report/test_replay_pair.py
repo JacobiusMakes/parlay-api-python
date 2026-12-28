@@ -19,6 +19,14 @@ class PairTest(unittest.TestCase):
         self.assertAlmostEqual(float(a[-1]), 1 + 100 / 110)
         self.assertEqual(float(b[-1]), 2.05)
 
+    def test_extra_selection_or_duplicate_opposite_side(self):
+        row = self.text.splitlines()[1].replace(",Harbor Owls,,-110", ",Valley Foxes,,105")
+        ok = self.text + row + "\n"
+        self.assertEqual(len(replay_pair(io.StringIO(ok), **self.args)), 2)
+        for extra in [row, row.replace(",Valley Foxes,,105", ",Draw,,220")]:
+            with self.subTest(extra=extra), self.assertRaises(ValueError):
+                replay_pair(io.StringIO(ok + extra + "\n"), **self.args)
+
     def test_exact_offsets_and_precision(self):
         self.assertEqual(utc_ms("2026-10-01T10:00:05.50-04:00"), "2026-10-01T14:00:05.500Z")
         self.assertEqual(utc_ms("2026-10-01T14:00:05.12300000+00:00"), "2026-10-01T14:00:05.123Z")

@@ -21,6 +21,28 @@ class ReportTest(unittest.TestCase):
         text.seek(0)
         return render(text)
 
+    def test_count_games_with_two_complete_books(self):
+        partial = self.render_rows(self.rows)
+        self.assertIn("0 of 1 game", partial)
+        self.assertNotIn("/signup", partial)
+        self.assertNotIn("/signup", self.render_rows([]))
+        second = dict(self.rows[1], bookmaker_key="south")
+        full = self.rows + [second]
+        for invalid in [full + [second], full + [dict(second, outcome_name="Draw")],
+                        self.rows + [dict(second, price="1.92")],
+                        self.rows + [dict(second, event_id="different-game")]]:
+            self.assertNotIn("/signup", self.render_rows(invalid))
+        page = self.render_rows(full + [dict(second, event_id="different-game")])
+        self.assertIn("1 of 2 games", page)
+        self.assertIn("Both team prices at 2 of 2 book keys", page)
+        self.assertEqual(self.render_rows(full).count("/signup?"), 2)
+        self.assertIn("960 credits", page)
+        self.assertIn("1,440 credits", page)
+        self.assertEqual(page.count("/signup?"), 2)
+        self.assertNotIn("<script", page)
+        self.assertNotIn(' src=', page)
+        self.assertIn("Market time missing", page)
+
     def test_sample(self):
         page = self.render_rows(self.rows)
         self.assertIn("Both prices", page)
