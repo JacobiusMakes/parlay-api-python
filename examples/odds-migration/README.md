@@ -4,6 +4,13 @@
 
 Using OpticOdds? [Map one NBA moneyline by team and sportsbook](opticodds/) with the separate fixture checker.
 
+**Moving a football feed?** The NBA example below checks two teams. For a three-way market, look for home, draw and away prices together at each book. Choosing a league alone can leave your request on US books.
+
+- [Premier League with UK books](https://jacobiusmakes.github.io/parlayapi-notebooks/ligue-1-odds-api/#uk) · In the [request builder](https://parlay-api.com/migrate-from-the-odds-api#request-builder), choose Premier League, Moneyline, UK and American. Clear “Include games already in progress” for the pre-match example.
+- [Ligue 1 avec le filtre France](https://jacobiusmakes.github.io/parlayapi-notebooks/ligue-1-odds-api/#france) · Lancez `python3 check_board.py ligue1 --region fr` après avoir téléchargé le script. Vérifiez que le nul figure bien parmi les trois cotes du même opérateur.
+
+Both linked examples preview the request offline with fictional prices. They check market completeness. Use your own saved responses to compare providers.
+
 If you already consume The Odds API v4 and want to evaluate ParlayAPI,
 start with one fixture that both feeds identify. This example checks the parts
 of a US NBA moneyline that a two-team price consumer needs. It runs locally
