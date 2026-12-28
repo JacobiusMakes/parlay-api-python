@@ -93,6 +93,8 @@ Not included: live Pinnacle odds (a delayed pregame feed only), in-play bet365 o
 
 ## Build an odds dashboard
 
+[Running Streamlit on a Raspberry Pi?](examples/streamlit-match-window.md) Price a 30-second Serie A refresh over match evenings or a full month, then check what each cache miss actually cost.
+
 [Download the one-file NBA dashboard](https://raw.githubusercontent.com/JacobiusMakes/parlay-api-python/main/examples/odds_dashboard.py).
 It runs on your computer with Python 3.9+ and the standard library. Before adding a key, try
 two refresh schedules for six hours a night over 30 days. Save the file above or use
