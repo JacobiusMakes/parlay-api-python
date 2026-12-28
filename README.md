@@ -14,6 +14,8 @@ python -m pip install https://github.com/JacobiusMakes/parlay-api-python/release
 python -m parlay_api --sport basketball_nba > odds.csv
 ```
 
+**Only column names after installing from PyPI?** Version 0.3.3 starts with MLB. Run the NBA command above in your existing environment or [choose NHL or Premier League and estimate monthly credits in your language](https://jacobiusmakes.github.io/parlayapi-notebooks/first-odds/).
+
 **Updating an existing job?** Version 0.3.7 defaults to NBA, including with
 `--full`. Pass `--sport baseball_mlb` to keep MLB. If both key variables are
 set, the Python client now prefers `PARLAY_API_KEY` over `PARLAYAPI_KEY`.

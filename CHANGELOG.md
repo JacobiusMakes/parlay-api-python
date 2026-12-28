@@ -1,5 +1,7 @@
 # Changelog
 
+If the [PyPI 0.3.3](https://pypi.org/project/parlay-api/0.3.3/) demo only exports a CSV header, run `python -m parlay_api --sport icehockey_nhl` to check a different sport without upgrading. [Why the default matters](https://jacobiusmakes.github.io/parlayapi-notebooks/first-response-recovery/#csv) · [Compare schedules in your language](https://jacobiusmakes.github.io/parlayapi-notebooks/first-odds/).
+
 Using the [0.3.3 package on PyPI](https://pypi.org/project/parlay-api/0.3.3/)? [Run its price converters in Jupyter](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlay-api-python%2Fmain%2Fexamples%2Fprice-pair.ipynb) with two fictional basketball quotes. Change the away price from +110 to −110 to see why the modeled surplus disappears. The notebook needs no account or API key.
 
 ## 0.3.7 - 2026-12-27
