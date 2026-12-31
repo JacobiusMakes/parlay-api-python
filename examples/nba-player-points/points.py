@@ -132,10 +132,13 @@ def compare(first, second):
     for rung, side in sorted(a.keys() & b.keys()):
         old, t1, id1 = a[rung, side]
         new, t2, id2 = b[rung, side]
-        if id1 != id2 or t2 < t1 or (t2 == t1 and old != new):
+        if id1 != id2 or t2 < t1:
             continue
-        if old == new:
+        # +100 and -100 both pay one unit of profit per unit staked.
+        if old == new or abs(old) == abs(new) == 100:
             same += 1
+            continue
+        if t2 == t1:
             continue
         event, day, home, away, book, player, _, _, line = rung
         changes.append(f"{day} | {away} at {home} ({event}) | {book} | "
