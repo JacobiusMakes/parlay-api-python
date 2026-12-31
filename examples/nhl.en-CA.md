@@ -20,15 +20,31 @@ if board.get("sport_key") != sport or not isinstance(board.get("events"), list):
 
 rows = 0
 for game in board["events"]:
-    home, away = game["home_team"], game["away_team"]
+    if not isinstance(game, dict) or not game.get("id"):
+        continue
+    home, away = game.get("home_team"), game.get("away_team")
     names = [home, away]
+    if any(not isinstance(n, str) or not n.strip() for n in names):
+        continue
+    if len({n.strip().casefold() for n in names}) != len(names):
+        continue
+    if not isinstance(game.get("bookmakers"), list):
+        continue
     for book in game["bookmakers"]:
+        if not isinstance(book, dict) or not book.get("key"):
+            continue
+        if not isinstance(book.get("markets"), list):
+            continue
         for m in book["markets"]:
-            if m.get("key") != "h2h":
+            if not isinstance(m, dict) or m.get("key") != "h2h":
                 continue
-            prices = m["outcomes"]
-            odds = {o["name"]: o["price"] for o in prices}
-            if len(prices) != len(names) or set(odds) != set(names):
+            prices = m.get("outcomes")
+            if not isinstance(prices, list) or len(prices) != len(names):
+                continue
+            if any(not isinstance(o, dict) or o.get("name") not in names for o in prices):
+                continue
+            odds = {o["name"]: o.get("price") for o in prices}
+            if len(odds) != len(names):
                 continue
             if any(type(x) != int or abs(x) < 100 for x in odds.values()):
                 continue

@@ -668,3 +668,90 @@ class StandaloneDownloadTests(unittest.TestCase):
                                              {}, Truncated())
             self.assertIn("HTTP 403", self.launch(command, failure))
             self.assertIn("timeout", self.launch(command, urllib.error.URLError(TimeoutError("fixture-only"))))
+
+
+class LocalizedMoneylineTests(unittest.TestCase):
+    """Run the copyable examples against a single offline public preview."""
+
+    examples = {
+        "nhl.en-CA.md": ("icehockey_nhl", "Complete markets"),
+        "nhl.fr-CA.md": ("icehockey_nhl", "Marchés complets"),
+        "football-1x2.es.md": ("soccer_epl", "Mercados completos"),
+        "football-1x2.pt-BR.md": ("soccer_epl", "Mercados completos"),
+    }
+
+    def run_example(self, filename, events):
+        from contextlib import redirect_stdout
+        from pathlib import Path
+
+        sport, _ = self.examples[filename]
+        source = (Path(__file__).resolve().parents[1] / "examples" / filename).read_text("utf-8")
+        _, code = source.split("```python\n")
+        code, _ = code.split("\n```", 1)
+        payload = io.BytesIO(json.dumps({"sport_key": sport, "events": events}).encode())
+        output = io.StringIO()
+        with patch("urllib.request.urlopen", return_value=payload) as request, redirect_stdout(output):
+            exec(compile(code, filename, "exec"), {"__name__": "__main__"})
+        request.assert_called_once_with(f"https://parlay-api.com/v1/try/{sport}/odds", timeout=10)
+        return output.getvalue().splitlines()
+
+    @staticmethod
+    def game(sport, away="South"):
+        outcomes = [{"name": away, "price": 200}, {"name": "North", "price": -250}]
+        if sport == "soccer_epl":
+            outcomes.append({"name": "Draw", "price": 300})
+        market = {"key": "h2h", "outcomes": outcomes}
+        return {"id": "fixture", "home_team": "North", "away_team": away,
+                "bookmakers": [{"key": "sample", "markets": [market]}]}
+
+    def test_reordered_complete_market_and_empty_board(self):
+        for filename, (sport, label) in self.examples.items():
+            with self.subTest(filename=filename):
+                self.assertEqual(self.run_example(filename, []), [label + " 0"])
+                rows = self.run_example(filename, [self.game(sport)])
+                self.assertEqual(rows[0], "fixture sample ?")
+                self.assertEqual(rows[-1], label + " 1")
+                expected = [["North", "-250"], ["South", "+200"]]
+                if sport == "soccer_epl":
+                    expected.insert(1, ["Draw", "+300"])
+                self.assertEqual([line.split()[:2] for line in rows[1:-1]], expected)
+                total = sum(float(line.split()[-1].rstrip("%")) for line in rows[1:-1])
+                self.assertAlmostEqual(total, 100, delta=0.02)
+
+    def test_reject_ambiguous_teams(self):
+        for filename, (sport, label) in self.examples.items():
+            invalid = [None, "", "  ", "North", "north", " North ", " nOrTh "]
+            if sport == "soccer_epl":
+                invalid.extend(["Draw", "DRAW", " draw "])
+            for away in invalid:
+                with self.subTest(filename=filename, away=away):
+                    self.assertEqual(self.run_example(filename, [self.game(sport, away)]),
+                                     [label + " 0"])
+
+    def test_skip_malformed_rows_and_keep_next_market(self):
+        for filename, (sport, _) in self.examples.items():
+            expected = self.run_example(filename, [self.game(sport)])
+            for case in ("missing team", "null book", "null market", "null outcome", "duplicate",
+                         "incomplete", "short price", "string price", "missing price"):
+                with self.subTest(filename=filename, case=case):
+                    game = self.game(sport)
+                    books = game["bookmakers"]
+                    markets = books[0]["markets"]
+                    good = markets[0]
+                    outcomes = good["outcomes"]
+                    events = [game]
+                    if case == "missing team":
+                        del game["home_team"]
+                        events.append(self.game(sport))
+                    elif case == "null book":
+                        books.insert(0, None)
+                    elif case == "null market":
+                        markets.insert(0, None)
+                    else:
+                        first = {"null outcome": None, "duplicate": outcomes[1],
+                                 "short price": {"name": "South", "price": 99},
+                                 "string price": {"name": "South", "price": "200"},
+                                 "missing price": {"name": "South"}}.get(case)
+                        bad = outcomes[1:] if case == "incomplete" else [first] + outcomes[1:]
+                        markets.insert(0, {"key": "h2h", "outcomes": bad})
+                    self.assertEqual(self.run_example(filename, events), expected)
