@@ -117,10 +117,21 @@ One request covers the US NBA moneyline board across books. Budget one credit pe
 The example assumes one running copy, closed at the end of each session. Count other
 requests, restarts and longer sessions against the same allowance. [Check current plans](https://parlay-api.com/pricing).
 
-With `PARLAY_API_KEY` set privately, run `python3 odds_dashboard.py --minutes 15` and open
-http://127.0.0.1:8000. The default without `--minutes` is one minute. Check the credits used and
-remaining above the table. Close the tab to stop automatic checks. A failed request clears
-the old prices and pauses refresh. A reported zero balance also pauses refresh.
+Set `PARLAY_API_KEY` privately and run `python3 odds_dashboard.py --minutes 15`. Open
+http://127.0.0.1:8000 and check credits used and remaining above the table. Without
+`--minutes` the default is one minute. Close all tabs to stop automatic checks.
+
+**Changed your key?** The dashboard reads it only at startup. On HTTP 401 the example
+clears the board and stops sending that key, even if you reload. Stop the server with
+Ctrl+C, check the key status in your [existing account](https://parlay-api.com/dashboard),
+and set `PARLAY_API_KEY` privately to your saved valid key. Check for an old
+`PARLAYAPI_KEY` fallback if you use both names. Restart with the same interval and
+reopen the page. Rotating a key replaces it for other clients too.
+
+If the board reports an account payment issue, [review billing](https://parlay-api.com/dashboard/billing)
+privately. For a credit refusal or a zero balance, wait for sufficient credits or
+review your plan. Other 403 responses can reflect access restrictions. After a 429,
+wait for the rate limit and local check interval to pass before trying again.
 
 For personal use. Public display of odds needs a separate agreement ([Terms](https://parlay-api.com/terms)).
 
