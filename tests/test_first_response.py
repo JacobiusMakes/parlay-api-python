@@ -333,6 +333,26 @@ class PlayerPointSnapshots(unittest.TestCase):
         self.assertEqual(compare([self.first], [dict(self.later, under_price=None)])[1], 0)
         self.assertEqual(compare([self.first], [dict(self.later, over_price=120)])[1], 1)
 
+    def test_even_money_sign_does_not_change_the_payout(self):
+        compare = self.fn["compare"]
+        for old in (100, -100):
+            first = dict(self.first, over_price=old, under_price=-old)
+            for stamp in (self.first["last_update"], self.later["last_update"]):
+                with self.subTest(old=old, stamp=stamp):
+                    later = dict(first, over_price=-old, under_price=old, last_update=stamp)
+                    self.assertEqual(compare([first], [later]), ([], 2))
+                    self.assertEqual(compare([first], [dict(later, over_sid="other")]), ([], 1))
+                    self.assertEqual((first["over_price"], later["over_price"]), (old, -old))
+
+    def test_opposite_signs_away_from_even_money_are_different(self):
+        compare = self.fn["compare"]
+        later = dict(self.later, over_price=105)
+        changes, same = compare([self.first], [later])
+        self.assertEqual((len(changes), same), (1, 1))
+        self.assertIn("-105 to +105", changes[0])
+        conflict = dict(later, last_update=self.first["last_update"])
+        self.assertEqual(compare([self.first], [conflict]), ([], 1))
+
     def test_changed_or_ambiguous_selection_is_excluded(self):
         compare = self.fn["compare"]
         for change in ({"line": 23.5}, {"line": True}, {"canonical_event_id": "other"},
