@@ -31,9 +31,64 @@ class Dashboard(unittest.TestCase):
             server.assert_not_called()
             fetch.assert_not_called()
 
+    def test_401_stops_later_tabs_until_restart(self):
+        refused = HTTPError('https://example.invalid', 401, '', {}, BytesIO(b'private body'))
+        with patch.object(self.app.time, 'monotonic', side_effect=[0, 900, 1800]), \
+             patch.object(self.app, 'fetch', side_effect=refused) as fetch:
+            self.app.refresh('old', 900)
+            for _ in range(2):
+                self.app.refresh('old', 900)
+                page = self.app.render(**self.page_args())
+                self.assertIn(b'PARLAY_API_KEY', page)
+                self.assertIn(b'restart', page.lower())
+                self.assertIn(b'/dashboard"', page)
+                for token in (b'/signup', b'/pricing', b'/billing', b'private body',
+                              b'http-equiv=refresh', b'Reload manually'):
+                    self.assertNotIn(token, page)
+            fetch.assert_called_once_with('old')
+
+    def page_args(self):
+        return {k: self.app.cache[k] for k in ('events', 'note', 'empty_balance', 'status')}
+
+    def test_no_key_offers_account_route_without_starting_server(self):
+        err = StringIO()
+        with patch.object(sys, 'argv', ['dash']), redirect_stderr(err), \
+             patch.dict(self.app.os.environ, {}, clear=True), \
+             patch.object(self.app, 'HTTPServer') as server:
+            self.assertEqual(self.app.main(), 2)
+        server.assert_not_called()
+        self.assertIn('PARLAY_API_KEY', err.getvalue())
+        self.assertIn('https://parlay-api.com/dashboard', err.getvalue())
+
+    def test_billing_and_allowance_are_different(self):
+        for code, body, expected in [
+            (402, b'private', b'review billing'),
+            (403, b'{"detail":{"error":"OUT_OF_USAGE_CREDITS","payment_failed":true}}', b'review billing'),
+            (403, b'{"error":"BILLING_PAST_DUE_SOFT_CAP"}', b'review billing'),
+            (403, b'{"detail":{"error":"CREDIT_LIMIT_REACHED"}}', b'allowance'),
+            (403, b'{"error":"INSUFFICIENT_CREDITS","message":"private"}', b'allowance'),
+            (403, b'{"detail":{"error":"HISTORICAL_LIMIT"}}', b'access'),
+            (403, b'{"detail":"private"}', b'access'),
+            (403, b'private', b'access'),
+            (429, b'{"payment_failed":true}', b'rate limit'),
+        ]:
+            with self.subTest(code=code, expected=expected):
+                self.app.cache.update(at=None)
+                refusal = HTTPError('https://example.invalid', code, '', {}, BytesIO(body))
+                with patch.object(self.app, 'fetch', side_effect=refusal):
+                    self.app.refresh('dummy')
+                page = self.app.render(**self.page_args())
+                self.assertIn(expected, page.lower())
+                self.assertNotIn(b'private', page)
+                self.assertNotIn(b'http-equiv=refresh', page)
+                self.assertNotIn(b'Reload manually', page)
+                if expected == b'review billing':
+                    self.assertNotIn(b'/pricing', page)
+                    self.assertIn(b'/dashboard/billing', page)
+
     def test_no_stale_rows_after_refusal(self):
         for code in [401, 403, 429, 503]:
-            self.app.cache.update(at=None, events=[{'home_team': 'Old'}])
+            self.app.cache.update(at=None, status=None, events=[{'home_team': 'Old'}])
             refusal = HTTPError('https://example.invalid', code, '', {}, BytesIO(b'private body'))
             with patch.object(self.app, 'fetch', side_effect=refusal):
                 self.app.refresh('dummy')
