@@ -16,6 +16,8 @@ import os
 import re
 from pathlib import Path
 import sys
+from http.client import HTTPException
+from urllib.error import HTTPError
 
 # A standalone download uses the installed SDK. Also support an uninstalled checkout.
 if (Path(__file__).resolve().parents[1] / "parlay_api" / "__init__.py").is_file():
@@ -161,12 +163,29 @@ def main() -> int:
     else:
         if args.sport.casefold().startswith("soccer"):
             parser.error("This two-outcome example excludes soccer. A regulation result can include a draw.")
-        if not args.api_key:
+        if not args.api_key or args.api_key != args.api_key.strip():
             parser.error("Set PARLAY_API_KEY for an account request or use --example")
         try:
             rows = find_h2h_arbs(ParlayAPI(api_key=args.api_key), args.sport, args.min_edge)
-        except (ParlayAPIError, ValueError) as error:
-            print(f"Request failed: {error}", file=sys.stderr)
+        except (ParlayAPIError, AttributeError, ValueError, TimeoutError, HTTPException) as error:
+            # PyPI 0.3.3 can raise AttributeError while decoding a nested 403.
+            # These examples are standalone downloads. Never print the response or key.
+            response = error.__context__
+            status = response.code if isinstance(response, HTTPError) else None
+            if isinstance(error, AttributeError) and status != 403:
+                raise
+            if status is not None:
+                response.close()
+            help_text = {
+                401: "HTTP 401. Check PARLAY_API_KEY in your private environment.",
+                402: "HTTP 402. Check payment status at https://parlay-api.com/dashboard/billing",
+                403: "HTTP 403. Check credits and access at https://parlay-api.com/dashboard "
+                     "before retrying. See https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response",
+                429: "HTTP 429. Pause and follow Retry-After when available.",
+            }.get(status, "Request failed. Check the request and usage before retrying.")
+            if isinstance(error, TimeoutError) or isinstance(getattr(response, "reason", None), TimeoutError):
+                help_text = "Request timeout. Check usage before sending another request."
+            print(help_text, file=sys.stderr)
             return 1
     if not rows:
         print("No eligible two-book pair met the threshold in these records.")

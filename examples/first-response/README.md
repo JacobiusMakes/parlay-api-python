@@ -1,5 +1,22 @@
 # Six checks after your first odds request
 
+**Installed from PyPI?** Check the package in the same Python environment.
+
+```bash
+python -c "from importlib.metadata import version; print(version('parlay-api'))"
+```
+
+On **0.3.3**, a nested HTTP 403 can end with `AttributeError` about a missing `lower` method.
+An error like that while the SDK handles a 403 means it could not read the reason.
+Stop the loop. Check [account usage](https://parlay-api.com/dashboard) privately.
+With two credits left, a three-credit props page cannot run. If the balance covers
+your request, check access and historical date limits. An upgrade may not fix it.
+Version 0.3.3 puts the key in the request URL even when it comes from an
+environment variable. Keep transport logs, tracebacks, URLs and raw responses private.
+The two updated standalone
+[props](../ev_scanner.py) and [moneyline](../arb_finder.py) examples stop after
+one failed call. Download the file again for this behavior. It does not change the installed SDK.
+
 Use the HTTP status and service error code to decide what to do with a failed request. For a successful request, inspect the actual selection and its timestamp before using the price. The examples below use invented records. The structured exception handling described here applies to Python SDK versions 0.3.5 through 0.3.7. See the [official GitHub releases](https://github.com/JacobiusMakes/parlay-api-python/releases) for installable wheels.
 
 | What you observe | How to interpret it | Next action |
