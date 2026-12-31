@@ -606,3 +606,65 @@ class CreditWindowTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         check(client, 240, 1)
                 transport.assert_called_once()
+
+
+class StandaloneDownloadTests(unittest.TestCase):
+    """The links in the 0.3.3 PyPI description open these two files on main."""
+
+    examples = (("arb_finder.py", "basketball_nba"),
+                ("ev_scanner.py", "basketball_nba", "player_points"))
+
+    def launch(self, command, failure):
+        import os
+        from pathlib import Path
+        import runpy
+        import sys
+
+        path = Path(__file__).resolve().parents[1] / "examples" / command[0]
+        out, err = io.StringIO(), io.StringIO()
+        with patch.object(sys, "argv", list(command)), patch.object(sys, "path", sys.path[:]), \
+                patch.dict(os.environ, {"PARLAY_API_KEY": "fixture-only"}), \
+                patch("sys.stdout", out), patch("sys.stderr", err), \
+                patch("urllib.request.urlopen", side_effect=failure) as transport:
+            with self.assertRaises(SystemExit) as stop:
+                runpy.run_path(str(path), run_name="__main__")
+        transport.assert_called_once()
+        self.assertEqual(stop.exception.code, 1)
+        self.assertEqual(out.getvalue(), "")
+        self.assertNotIn("fixture-only", err.getvalue())
+        return err.getvalue()
+
+    def test_one_call_and_no_raw_errors(self):
+        for command in self.examples:
+            for status, hint in [(401, "PARLAY_API_KEY"), (402, "billing"), (403, "credits"),
+                                 (429, "Retry-After"), (503, "failed")]:
+                with self.subTest(file=command[0], status=status):
+                    body = io.BytesIO(b'{"detail":{"message":"fixture-only"}}')
+                    failure = urllib.error.HTTPError("https://example.invalid/?key=fixture-only",
+                                                     status, "fixture-only", {}, body)
+                    self.assertIn(hint, self.launch(command, failure))
+                    self.assertTrue(body.closed)
+            self.assertIn("timeout", self.launch(command, TimeoutError("fixture-only")))
+
+    def test_legacy_decoder_failure_requires_403_context(self):
+        for command in self.examples:
+            with self.assertRaises(AttributeError):
+                self.launch(command, AttributeError("unrelated"))
+            failure = urllib.error.HTTPError("https://example.invalid/", 403, "fixture-only",
+                                             {}, io.BytesIO(b'{"detail":{"error":"HISTORICAL_LIMIT"}}'))
+            with patch.object(ParlayAPI, "_handle_error", side_effect=AttributeError("fixture-only")):
+                self.assertIn("HTTP 403", self.launch(command, failure))
+
+    def test_invalid_url_and_incomplete_refusal_keep_details_private(self):
+        from http.client import IncompleteRead, InvalidURL
+
+        class Truncated(io.BytesIO):
+            def read(self, *args):
+                raise IncompleteRead(b"fixture-only")
+
+        for command in self.examples:
+            self.assertIn("failed", self.launch(command, InvalidURL("fixture-only")))
+            failure = urllib.error.HTTPError("https://example.invalid/", 403, "fixture-only",
+                                             {}, Truncated())
+            self.assertIn("HTTP 403", self.launch(command, failure))
+            self.assertIn("timeout", self.launch(command, urllib.error.URLError(TimeoutError("fixture-only"))))

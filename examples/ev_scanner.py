@@ -17,6 +17,8 @@ import argparse
 import math
 import os
 import sys
+from http.client import HTTPException
+from urllib.error import HTTPError
 from collections import defaultdict
 from dataclasses import dataclass
 
@@ -198,8 +200,25 @@ def main(argv=None):
             api = ParlayAPI(api_key=key)
             scan = scan_page(api, args.sport, args.market,
                              args.baseline or DEFAULT_BASELINES, args.edge)
-        except (ParlayAPIError, ValueError) as error:
-            print(f"Could not read the requested props: {error}", file=sys.stderr)
+        except (ParlayAPIError, AttributeError, ValueError, TimeoutError, HTTPException) as error:
+            # PyPI 0.3.3 can raise AttributeError while decoding a nested 403.
+            # These examples are standalone downloads. Never print the response or key.
+            response = error.__context__
+            status = response.code if isinstance(response, HTTPError) else None
+            if isinstance(error, AttributeError) and status != 403:
+                raise
+            if status is not None:
+                response.close()
+            help_text = {
+                401: "HTTP 401. Check PARLAY_API_KEY in your private environment.",
+                402: "HTTP 402. Check payment status at https://parlay-api.com/dashboard/billing",
+                403: "HTTP 403. Check credits and access at https://parlay-api.com/dashboard "
+                     "before retrying. See https://github.com/JacobiusMakes/parlay-api-python/tree/main/examples/first-response",
+                429: "HTTP 429. Pause and follow Retry-After when available.",
+            }.get(status, "Request failed. Check the request and usage before retrying.")
+            if isinstance(error, TimeoutError) or isinstance(getattr(response, "reason", None), TimeoutError):
+                help_text = "Request timeout. Check usage before sending another request."
+            print(help_text, file=sys.stderr)
             return 1
 
     print(summary(scan, args.edge))

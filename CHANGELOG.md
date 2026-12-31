@@ -4,6 +4,11 @@ If the [PyPI 0.3.3](https://pypi.org/project/parlay-api/0.3.3/) demo only export
 
 Using the [0.3.3 package on PyPI](https://pypi.org/project/parlay-api/0.3.3/)? [Run its price converters in Jupyter](https://jupyter.org/try-jupyter/lab/index.html?fromURL=https%3A%2F%2Fraw.githubusercontent.com%2FJacobiusMakes%2Fparlay-api-python%2Fmain%2Fexamples%2Fprice-pair.ipynb) with two fictional basketball quotes. Change the away price from +110 to −110 to see why the modeled surplus disappears. The notebook needs no account or API key.
 
+**If a request stops at `AttributeError` on PyPI 0.3.3**, a nested HTTP 403 can trigger this
+while the client reads the refusal. [Check the installed version and next steps](examples/first-response/).
+The standalone examples linked from PyPI now report the failure without printing server messages.
+These are example changes only.
+
 ## 0.3.7 - 2026-12-27
 
 - After a usable public CSV, the terminal offers a free signup link back to the same
